@@ -6,6 +6,8 @@
 #include "ui_components.hpp"
 #include "color_scheme.hpp"
 #include <imgui.h>
+#include <algorithm>
+#include <cstring>
 
 namespace dsav::ui {
 
@@ -111,9 +113,12 @@ void StatusText(const char* text, const char* type) {
         color = colors::semantic::info;
     }
 
+    // Always room for two lines, so the buttons below stay put
+    float below = ImGui::GetCursorPosY() + ImGui::GetTextLineHeight() + ImGui::GetTextLineHeightWithSpacing();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextColored(colors::toImGui(color), "%s", text);
     ImGui::PopTextWrapPos();
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), below));
 }
 
 void Tooltip(const char* text) {
