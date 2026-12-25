@@ -142,6 +142,7 @@ rb_o1:              .string "O(1)"
 rb_on:              .string "O(n)"
 rb_oh:              .string "O(h)"
 rb_ologn:           .string "O(log n)"
+rb_onlogn:          .string "O(n log n)"
 
 rb_msg_empty:       .string "the tree is empty. insert a value, or build the sample tree"
 rb_msg_range:       .string "values run from 0 to 99, so every node stays two digits wide"
@@ -2835,9 +2836,9 @@ rb_sample_interactive:
 
     ldr     x0, =rb_scr_sample
     ldr     x1, =rb_hint_run
-    ldr     x2, =rb_on
-    ldr     x3, =rb_on
-    ldr     x4, =rb_on
+    ldr     x2, =rb_onlogn
+    ldr     x3, =rb_onlogn
+    ldr     x4, =rb_onlogn
     ldr     x5, =rb_o1
     bl      rb_frame
 
