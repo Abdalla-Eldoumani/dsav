@@ -102,9 +102,6 @@ public:
     /** Finish the animation in front, then wait before the next one */
     void finishCurrent();
 
-    /** Advance animation by one fixed step (for step-by-step playback) */
-    void stepForward(float stepSize = 0.1f);
-
 private:
     std::queue<Animation> m_queue;                // Animations waiting, the running one in front
     bool m_paused = false;                        // Paused state
