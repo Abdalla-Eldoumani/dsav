@@ -322,7 +322,10 @@ impl Visualizable for VisualizableLinkedList {
 
                 while let Some(node) = current {
                     steps.push(Step {
-                        description: format!("Checking node at position {} (value: {})", index, node.value),
+                        description: format!(
+                            "Checking node at position {} (value: {})",
+                            index, node.value
+                        ),
                         highlight_indices: vec![index],
                         active_indices: vec![],
                         metadata: serde_json::json!({}),
@@ -396,7 +399,10 @@ impl Visualizable for VisualizableLinkedList {
                 self.update(index, value)?;
 
                 steps.push(Step {
-                    description: format!("Updated node at position {} from {} to {}", index, old_value, value),
+                    description: format!(
+                        "Updated node at position {} from {} to {}",
+                        index, old_value, value
+                    ),
                     highlight_indices: vec![],
                     active_indices: vec![index],
                     metadata: serde_json::json!({}),
@@ -456,10 +462,7 @@ impl Visualizable for VisualizableLinkedList {
             .to_vec()
             .into_iter()
             .enumerate()
-            .map(|(i, value)| {
-                RenderElement::new(value)
-                    .with_sublabel(format!("Node {}", i))
-            })
+            .map(|(i, value)| RenderElement::new(value).with_sublabel(format!("Node {}", i)))
             .collect();
 
         let connections: Vec<(usize, usize)> = (0..elements.len().saturating_sub(1))
