@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "algorithms/sorting.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -94,6 +95,7 @@ private:
     std::vector<int> m_array;                          ///< Array being sorted
     std::vector<VisualSortElement> m_elements;         ///< Visual representation
     AnimationController m_animator;                    ///< Animation controller
+    Canvas m_canvas;                                   ///< Where the drawing sits in the window
 
     // Algorithm state
     enum class Algorithm {
@@ -115,6 +117,7 @@ private:
     std::string m_statusText;                          ///< Current status message
     bool m_isPaused = true;                            ///< Pause state
     bool m_isSorting = false;                          ///< Currently executing sort
+    bool m_isSorted = false;                           ///< The last sort ran to its end
     float m_speed = 1.0f;                              ///< Animation speed multiplier
     int m_arraySize = 10;                              ///< Size of array to sort
     int m_stepDelay = 500;                             ///< Delay between steps (ms)
