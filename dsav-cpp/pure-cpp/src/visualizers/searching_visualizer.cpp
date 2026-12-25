@@ -262,6 +262,7 @@ void SearchingVisualizer::step() {
     if (!m_isSearching) {
         startSearch();
     }
+    m_isPaused = true;
     executeStep();
 }
 
@@ -325,6 +326,8 @@ void SearchingVisualizer::startSearch() {
 }
 
 void SearchingVisualizer::randomizeArray() {
+    m_linearSearcher.reset();
+    m_binarySearcher.reset();
     m_array.clear();
     m_array.resize(m_arraySize);
 
@@ -407,7 +410,7 @@ void SearchingVisualizer::executeStep() {
                     m_isSearching = false;
                     m_isPaused = true;
                 } else {
-                    int idx = m_linearSearcher->getCurrentIndex();
+                    int idx = m_linearSearcher->getCurrentIndex() - 1;     // the step moved on already
                     std::ostringstream oss;
                     oss << "Checking index " << idx << ": value = " << m_array[idx];
                     m_statusText = oss.str();
@@ -451,80 +454,34 @@ void SearchingVisualizer::executeStep() {
 }
 
 void SearchingVisualizer::updateColors() {
-    // Reset all to base color
-    for (auto& elem : m_elements) {
-        elem.color = colors::semantic::elementBase;
-        elem.borderColor = colors::semantic::active;
-        elem.isChecked = false;
-        elem.isFound = false;
+    // The searchers keep their last answer, so the colours outlive the search
+    int size = static_cast<int>(m_elements.size());
+    auto paint = [&](int index, const glm::vec4& color) {
+        if (index >= 0 && index < size) {
+            m_elements[index].color = color;
+        }
+    };
+
+    if (m_linearSearcher) {
+        // A step that didn't find it has already moved on to the next index
+        int looked = m_linearSearcher->getCurrentIndex() - 1;
+        for (int i = 0; i <= looked; ++i) {
+            paint(i, i == looked && m_isSearching ? colors::semantic::comparing : colors::semantic::textDim);
+        }
+        paint(m_linearSearcher->getResult(), colors::semantic::sorted);
     }
 
-    if (!m_isSearching) {
-        return;
-    }
-
-    // Update colors based on current algorithm state
-    switch (m_currentAlgorithm) {
-        case Algorithm::LinearSearch:
-            if (m_linearSearcher) {
-                int currentIdx = m_linearSearcher->getCurrentIndex();
-                auto state = m_linearSearcher->getState();
-
-                // Highlight all checked elements
-                for (int i = 0; i < currentIdx && i < static_cast<int>(m_elements.size()); ++i) {
-                    m_elements[i].color = colors::semantic::textSecondary;
-                    m_elements[i].isChecked = true;
-                }
-
-                // Highlight current element being checked
-                if (currentIdx >= 0 && currentIdx < static_cast<int>(m_elements.size())) {
-                    if (state == algorithms::SearchState::Checking) {
-                        m_elements[currentIdx].color = colors::semantic::comparing;
-                    } else if (state == algorithms::SearchState::Found) {
-                        m_elements[currentIdx].color = colors::semantic::sorted;
-                        m_elements[currentIdx].isFound = true;
-                    }
-                }
-
-                // If found, highlight the found element
-                int result = m_linearSearcher->getResult();
-                if (result >= 0 && result < static_cast<int>(m_elements.size())) {
-                    m_elements[result].color = colors::semantic::sorted;
-                    m_elements[result].isFound = true;
-                }
+    if (m_binarySearcher) {
+        // Everything outside the bounds is ruled out
+        for (int i = 0; i < size; ++i) {
+            if (i < m_binarySearcher->getLeftBound() || i > m_binarySearcher->getRightBound()) {
+                paint(i, colors::semantic::textDim);
             }
-            break;
-
-        case Algorithm::BinarySearch:
-            if (m_binarySearcher) {
-                int left = m_binarySearcher->getLeftBound();
-                int right = m_binarySearcher->getRightBound();
-                int mid = m_binarySearcher->getMidIndex();
-                auto state = m_binarySearcher->getState();
-
-                // Highlight search range
-                for (int i = left; i <= right && i < static_cast<int>(m_elements.size()); ++i) {
-                    m_elements[i].color = colors::mocha::surface1;
-                }
-
-                // Highlight middle element being checked
-                if (mid >= 0 && mid < static_cast<int>(m_elements.size())) {
-                    if (state == algorithms::SearchState::Checking) {
-                        m_elements[mid].color = colors::semantic::comparing;
-                    } else if (state == algorithms::SearchState::Found) {
-                        m_elements[mid].color = colors::semantic::sorted;
-                        m_elements[mid].isFound = true;
-                    }
-                }
-
-                // If found, highlight the found element
-                int result = m_binarySearcher->getResult();
-                if (result >= 0 && result < static_cast<int>(m_elements.size())) {
-                    m_elements[result].color = colors::semantic::sorted;
-                    m_elements[result].isFound = true;
-                }
-            }
-            break;
+        }
+        if (m_isSearching) {
+            paint(m_binarySearcher->getMidIndex(), colors::semantic::comparing);
+        }
+        paint(m_binarySearcher->getResult(), colors::semantic::sorted);
     }
 }
 
