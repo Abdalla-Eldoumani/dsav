@@ -8,6 +8,7 @@
 dsav-pure
 dsav-asm-linked
 dsav-assembly/dsav
+dsav-assembly/test/trees
 
 # Rust build artifacts
 target/
