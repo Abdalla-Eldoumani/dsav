@@ -21,11 +21,3 @@ target_include_directories(dsav-pure PRIVATE
 target_link_libraries(dsav-pure PRIVATE
     dsav-common
 )
-
-# Copy assets to build directory for easier access
-add_custom_command(TARGET dsav-pure POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/assets
-        $<TARGET_FILE_DIR:dsav-pure>/assets
-    COMMENT "Copying assets to build directory"
-)
