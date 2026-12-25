@@ -4,10 +4,10 @@
 //! representation of nodes, colors, and balancing operations.
 
 use crate::error::{DsavError, Result};
-use crate::state::{RenderElement, RenderState, ElementState};
+use crate::state::{ElementState, RenderElement, RenderState};
 use crate::traits::{Operation, Step, Visualizable};
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Color {
@@ -155,7 +155,9 @@ impl VisualizableRBTree {
             // Determine if parent is left or right child
             let parent_is_left = {
                 let gp_borrow = grandparent_rc.borrow();
-                gp_borrow.left.as_ref()
+                gp_borrow
+                    .left
+                    .as_ref()
                     .map(|l| Rc::ptr_eq(l, &parent_rc))
                     .unwrap_or(false)
             };
@@ -176,7 +178,9 @@ impl VisualizableRBTree {
                     // Uncle is black
                     let z_is_right = {
                         let parent_borrow = parent_rc.borrow();
-                        parent_borrow.right.as_ref()
+                        parent_borrow
+                            .right
+                            .as_ref()
                             .map(|r| Rc::ptr_eq(r, &current_z))
                             .unwrap_or(false)
                     };
@@ -212,7 +216,9 @@ impl VisualizableRBTree {
                     // Uncle is black
                     let z_is_left = {
                         let parent_borrow = parent_rc.borrow();
-                        parent_borrow.left.as_ref()
+                        parent_borrow
+                            .left
+                            .as_ref()
                             .map(|l| Rc::ptr_eq(l, &current_z))
                             .unwrap_or(false)
                     };
@@ -262,7 +268,10 @@ impl VisualizableRBTree {
         if x_parent.is_none() {
             self.root = Some(y.clone());
         } else if let Some(parent) = x_parent.clone() {
-            let x_is_left = parent.borrow().left.as_ref()
+            let x_is_left = parent
+                .borrow()
+                .left
+                .as_ref()
                 .map(|l| Rc::ptr_eq(l, &x))
                 .unwrap_or(false);
 
@@ -299,7 +308,10 @@ impl VisualizableRBTree {
         if x_parent.is_none() {
             self.root = Some(y.clone());
         } else if let Some(parent) = x_parent.clone() {
-            let x_is_right = parent.borrow().right.as_ref()
+            let x_is_right = parent
+                .borrow()
+                .right
+                .as_ref()
                 .map(|r| Rc::ptr_eq(r, &x))
                 .unwrap_or(false);
 
@@ -329,7 +341,11 @@ impl VisualizableRBTree {
     }
 
     /// Find a node with the given value
-    fn find_node(&self, start: &Option<Rc<RefCell<Node>>>, value: i32) -> Option<Rc<RefCell<Node>>> {
+    fn find_node(
+        &self,
+        start: &Option<Rc<RefCell<Node>>>,
+        value: i32,
+    ) -> Option<Rc<RefCell<Node>>> {
         match start {
             Some(node) => {
                 let node_value = node.borrow().value;
@@ -422,7 +438,10 @@ impl VisualizableRBTree {
             }
             Some(parent) => {
                 let u_is_left = {
-                    parent.borrow().left.as_ref()
+                    parent
+                        .borrow()
+                        .left
+                        .as_ref()
                         .map(|l| Rc::ptr_eq(l, &u))
                         .unwrap_or(false)
                 };
@@ -454,12 +473,22 @@ impl VisualizableRBTree {
     }
 
     /// RB delete fixup - restore RB properties after deletion
-    fn delete_fixup(&mut self, mut x: Option<Rc<RefCell<Node>>>, mut x_parent: Option<Rc<RefCell<Node>>>) {
-        while x.as_ref().map_or(true, |node| !Rc::ptr_eq(node, self.root.as_ref().unwrap()))
-              && x.as_ref().map_or(true, |node| node.borrow().color == Color::Black) {
-
+    fn delete_fixup(
+        &mut self,
+        mut x: Option<Rc<RefCell<Node>>>,
+        mut x_parent: Option<Rc<RefCell<Node>>>,
+    ) {
+        while x
+            .as_ref()
+            .map_or(true, |node| !Rc::ptr_eq(node, self.root.as_ref().unwrap()))
+            && x.as_ref()
+                .map_or(true, |node| node.borrow().color == Color::Black)
+        {
             let x_is_left = if let Some(parent) = &x_parent {
-                parent.borrow().left.as_ref()
+                parent
+                    .borrow()
+                    .left
+                    .as_ref()
                     .map(|l| x.as_ref().map_or(false, |x_node| Rc::ptr_eq(l, x_node)))
                     .unwrap_or(true) // If parent.left is None, x is considered left
             } else {
@@ -481,9 +510,15 @@ impl VisualizableRBTree {
                 }
 
                 if let Some(w_node) = &w {
-                    let left_is_black = w_node.borrow().left.as_ref()
+                    let left_is_black = w_node
+                        .borrow()
+                        .left
+                        .as_ref()
                         .map_or(true, |l| l.borrow().color == Color::Black);
-                    let right_is_black = w_node.borrow().right.as_ref()
+                    let right_is_black = w_node
+                        .borrow()
+                        .right
+                        .as_ref()
                         .map_or(true, |r| r.borrow().color == Color::Black);
 
                     if left_is_black && right_is_black {
@@ -532,9 +567,15 @@ impl VisualizableRBTree {
                 }
 
                 if let Some(w_node) = &w {
-                    let left_is_black = w_node.borrow().left.as_ref()
+                    let left_is_black = w_node
+                        .borrow()
+                        .left
+                        .as_ref()
                         .map_or(true, |l| l.borrow().color == Color::Black);
-                    let right_is_black = w_node.borrow().right.as_ref()
+                    let right_is_black = w_node
+                        .borrow()
+                        .right
+                        .as_ref()
                         .map_or(true, |r| r.borrow().color == Color::Black);
 
                     if left_is_black && right_is_black {
@@ -646,9 +687,7 @@ impl Default for VisualizableRBTree {
 impl Visualizable for VisualizableRBTree {
     fn execute_with_steps(&mut self, operation: Operation) -> Result<Vec<Step>> {
         match operation {
-            Operation::Insert(_, value) => {
-                self.insert_with_steps(value)
-            }
+            Operation::Insert(_, value) => self.insert_with_steps(value),
 
             Operation::Search(target) => {
                 let mut steps = Vec::new();
@@ -671,9 +710,15 @@ impl Visualizable for VisualizableRBTree {
                     let node = node_rc.borrow();
 
                     steps.push(Step {
-                        description: format!("Checking {} node with value {}",
-                            if node.color == Color::Red { "RED" } else { "BLACK" },
-                            node.value),
+                        description: format!(
+                            "Checking {} node with value {}",
+                            if node.color == Color::Red {
+                                "RED"
+                            } else {
+                                "BLACK"
+                            },
+                            node.value
+                        ),
                         highlight_indices: vec![idx],
                         active_indices: vec![],
                         metadata: serde_json::json!({
@@ -840,9 +885,16 @@ impl VisualizableRBTree {
             let node = node_rc.borrow();
 
             steps.push(Step {
-                description: format!("Comparing {} with {} ({} node)",
-                    value, node.value,
-                    if node.color == Color::Red { "RED" } else { "BLACK" }),
+                description: format!(
+                    "Comparing {} with {} ({} node)",
+                    value,
+                    node.value,
+                    if node.color == Color::Red {
+                        "RED"
+                    } else {
+                        "BLACK"
+                    }
+                ),
                 highlight_indices: path.clone(),
                 active_indices: vec![],
                 metadata: serde_json::json!({
@@ -861,7 +913,10 @@ impl VisualizableRBTree {
                 idx = idx * 2 + 2;
             } else {
                 steps.push(Step {
-                    description: format!("{} already exists in tree (no duplicates allowed)", value),
+                    description: format!(
+                        "{} already exists in tree (no duplicates allowed)",
+                        value
+                    ),
                     highlight_indices: path,
                     active_indices: vec![],
                     metadata: serde_json::json!({ "duplicate": true }),
@@ -970,7 +1025,11 @@ impl VisualizableRBTree {
     }
 
     /// Delete a specific node with animation steps
-    fn delete_node_with_steps(&mut self, z: Rc<RefCell<Node>>, steps: &mut Vec<Step>) -> Result<()> {
+    fn delete_node_with_steps(
+        &mut self,
+        z: Rc<RefCell<Node>>,
+        steps: &mut Vec<Step>,
+    ) -> Result<()> {
         let z_idx = self.find_node_index(&z);
         let z_val = z.borrow().value;
 
@@ -1003,7 +1062,10 @@ impl VisualizableRBTree {
                 // Case 2: Only right child
                 let right_val = z_borrow.right.as_ref().unwrap().borrow().value;
                 steps.push(Step {
-                    description: format!("Node {} has only right child {}, replacing with right child", z_val, right_val),
+                    description: format!(
+                        "Node {} has only right child {}, replacing with right child",
+                        z_val, right_val
+                    ),
                     highlight_indices: vec![],
                     active_indices: vec![z_idx],
                     metadata: serde_json::json!({
@@ -1020,7 +1082,10 @@ impl VisualizableRBTree {
                 // Case 3: Only left child
                 let left_val = z_borrow.left.as_ref().unwrap().borrow().value;
                 steps.push(Step {
-                    description: format!("Node {} has only left child {}, replacing with left child", z_val, left_val),
+                    description: format!(
+                        "Node {} has only left child {}, replacing with left child",
+                        z_val, left_val
+                    ),
                     highlight_indices: vec![],
                     active_indices: vec![z_idx],
                     metadata: serde_json::json!({
@@ -1041,7 +1106,10 @@ impl VisualizableRBTree {
                 y_original_color = y.borrow().color;
 
                 steps.push(Step {
-                    description: format!("Node {} has two children, finding successor {}", z_val, y_val),
+                    description: format!(
+                        "Node {} has two children, finding successor {}",
+                        z_val, y_val
+                    ),
                     highlight_indices: vec![self.find_node_index(&y)],
                     active_indices: vec![z_idx],
                     metadata: serde_json::json!({
@@ -1125,13 +1193,21 @@ impl VisualizableRBTree {
     ) -> Result<()> {
         let mut iteration = 0;
 
-        while x.as_ref().map_or(true, |node| self.root.as_ref().map_or(true, |root| !Rc::ptr_eq(node, root)))
-              && x.as_ref().map_or(true, |node| node.borrow().color == Color::Black) {
-
+        while x.as_ref().map_or(true, |node| {
+            self.root
+                .as_ref()
+                .map_or(true, |root| !Rc::ptr_eq(node, root))
+        }) && x
+            .as_ref()
+            .map_or(true, |node| node.borrow().color == Color::Black)
+        {
             iteration += 1;
 
             let x_is_left = if let Some(parent) = &x_parent {
-                parent.borrow().left.as_ref()
+                parent
+                    .borrow()
+                    .left
+                    .as_ref()
                     .map(|l| x.as_ref().map_or(false, |x_node| Rc::ptr_eq(l, x_node)))
                     .unwrap_or(true)
             } else {
@@ -1147,7 +1223,10 @@ impl VisualizableRBTree {
                     if w_node.borrow().color == Color::Red {
                         let w_idx = self.find_node_index(w_node);
                         steps.push(Step {
-                            description: format!("Case 1: Sibling {} is RED, recoloring and rotating", w_node.borrow().value),
+                            description: format!(
+                                "Case 1: Sibling {} is RED, recoloring and rotating",
+                                w_node.borrow().value
+                            ),
                             highlight_indices: vec![w_idx],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1164,15 +1243,23 @@ impl VisualizableRBTree {
                 }
 
                 if let Some(w_node) = &w {
-                    let left_is_black = w_node.borrow().left.as_ref()
+                    let left_is_black = w_node
+                        .borrow()
+                        .left
+                        .as_ref()
                         .map_or(true, |l| l.borrow().color == Color::Black);
-                    let right_is_black = w_node.borrow().right.as_ref()
+                    let right_is_black = w_node
+                        .borrow()
+                        .right
+                        .as_ref()
                         .map_or(true, |r| r.borrow().color == Color::Black);
 
                     if left_is_black && right_is_black {
                         // Case 2: Both children black
                         steps.push(Step {
-                            description: "Case 2: Sibling's children are BLACK, recoloring sibling to RED".to_string(),
+                            description:
+                                "Case 2: Sibling's children are BLACK, recoloring sibling to RED"
+                                    .to_string(),
                             highlight_indices: vec![self.find_node_index(w_node)],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1188,7 +1275,9 @@ impl VisualizableRBTree {
                         if right_is_black {
                             // Case 3: Right child black, left child red
                             steps.push(Step {
-                                description: "Case 3: Sibling's right child BLACK, left RED - rotating".to_string(),
+                                description:
+                                    "Case 3: Sibling's right child BLACK, left RED - rotating"
+                                        .to_string(),
                                 highlight_indices: vec![self.find_node_index(w_node)],
                                 active_indices: vec![],
                                 metadata: serde_json::json!({
@@ -1207,7 +1296,8 @@ impl VisualizableRBTree {
 
                         // Case 4: Right child red
                         steps.push(Step {
-                            description: "Case 4: Sibling's right child is RED, final rotation".to_string(),
+                            description: "Case 4: Sibling's right child is RED, final rotation"
+                                .to_string(),
                             highlight_indices: vec![],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1238,7 +1328,10 @@ impl VisualizableRBTree {
                     if w_node.borrow().color == Color::Red {
                         let w_idx = self.find_node_index(w_node);
                         steps.push(Step {
-                            description: format!("Case 1 (mirror): Sibling {} is RED, recoloring and rotating", w_node.borrow().value),
+                            description: format!(
+                                "Case 1 (mirror): Sibling {} is RED, recoloring and rotating",
+                                w_node.borrow().value
+                            ),
                             highlight_indices: vec![w_idx],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1255,14 +1348,22 @@ impl VisualizableRBTree {
                 }
 
                 if let Some(w_node) = &w {
-                    let left_is_black = w_node.borrow().left.as_ref()
+                    let left_is_black = w_node
+                        .borrow()
+                        .left
+                        .as_ref()
                         .map_or(true, |l| l.borrow().color == Color::Black);
-                    let right_is_black = w_node.borrow().right.as_ref()
+                    let right_is_black = w_node
+                        .borrow()
+                        .right
+                        .as_ref()
                         .map_or(true, |r| r.borrow().color == Color::Black);
 
                     if left_is_black && right_is_black {
                         steps.push(Step {
-                            description: "Case 2 (mirror): Sibling's children are BLACK, recoloring".to_string(),
+                            description:
+                                "Case 2 (mirror): Sibling's children are BLACK, recoloring"
+                                    .to_string(),
                             highlight_indices: vec![self.find_node_index(w_node)],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1295,7 +1396,9 @@ impl VisualizableRBTree {
                         }
 
                         steps.push(Step {
-                            description: "Case 4 (mirror): Sibling's left child is RED, final rotation".to_string(),
+                            description:
+                                "Case 4 (mirror): Sibling's left child is RED, final rotation"
+                                    .to_string(),
                             highlight_indices: vec![],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1366,7 +1469,8 @@ impl VisualizableRBTree {
                 let right_idx = idx * 2 + 2;
 
                 // Always add connections for NIL visualization
-                if left_idx < array.len() * 2 { // Allow space for NIL nodes
+                if left_idx < array.len() * 2 {
+                    // Allow space for NIL nodes
                     connections.push((idx, left_idx));
                     // If child doesn't exist, we'll add a NIL node
                     if array.get(left_idx).is_none() || !array[left_idx].is_some() {
@@ -1421,7 +1525,8 @@ impl VisualizableRBTree {
                     Some(p) if p.borrow().color == Color::Red => p.clone(),
                     _ => {
                         steps.push(Step {
-                            description: "Parent is BLACK or root reached - fixup complete".to_string(),
+                            description: "Parent is BLACK or root reached - fixup complete"
+                                .to_string(),
                             highlight_indices: vec![],
                             active_indices: vec![],
                             metadata: serde_json::json!({ "fixup_end": true }),
@@ -1446,7 +1551,9 @@ impl VisualizableRBTree {
 
             let parent_is_left = {
                 let gp_borrow = grandparent_rc.borrow();
-                gp_borrow.left.as_ref()
+                gp_borrow
+                    .left
+                    .as_ref()
                     .map(|l| Rc::ptr_eq(l, &parent_rc))
                     .unwrap_or(false)
             };
@@ -1459,7 +1566,12 @@ impl VisualizableRBTree {
                     let z_borrow = current_z.borrow();
                     let parent_borrow = parent_rc.borrow();
                     let gp_borrow = grandparent_rc.borrow();
-                    (z_borrow.value, parent_borrow.value, gp_borrow.value, gp_borrow.color)
+                    (
+                        z_borrow.value,
+                        parent_borrow.value,
+                        gp_borrow.value,
+                        gp_borrow.color,
+                    )
                 };
 
                 steps.push(Step {
@@ -1510,7 +1622,9 @@ impl VisualizableRBTree {
                     // Uncle is BLACK
                     let z_is_right = {
                         let parent_borrow = parent_rc.borrow();
-                        parent_borrow.right.as_ref()
+                        parent_borrow
+                            .right
+                            .as_ref()
                             .map(|r| Rc::ptr_eq(r, &current_z))
                             .unwrap_or(false)
                     };
@@ -1519,7 +1633,10 @@ impl VisualizableRBTree {
                         // Case 2: Triangle - rotate left at parent
                         let parent_val = parent_rc.borrow().value;
                         steps.push(Step {
-                            description: format!("Case 2: Triangle configuration - Left rotate at parent ({})", parent_val),
+                            description: format!(
+                                "Case 2: Triangle configuration - Left rotate at parent ({})",
+                                parent_val
+                            ),
                             highlight_indices: vec![z_idx, parent_idx],
                             active_indices: vec![],
                             metadata: serde_json::json!({
@@ -1566,7 +1683,12 @@ impl VisualizableRBTree {
                     let z_borrow = current_z.borrow();
                     let parent_borrow = parent_rc.borrow();
                     let gp_borrow = grandparent_rc.borrow();
-                    (z_borrow.value, parent_borrow.value, gp_borrow.value, gp_borrow.color)
+                    (
+                        z_borrow.value,
+                        parent_borrow.value,
+                        gp_borrow.value,
+                        gp_borrow.color,
+                    )
                 };
 
                 steps.push(Step {
@@ -1617,7 +1739,9 @@ impl VisualizableRBTree {
                     // Uncle is BLACK
                     let z_is_left = {
                         let parent_borrow = parent_rc.borrow();
-                        parent_borrow.left.as_ref()
+                        parent_borrow
+                            .left
+                            .as_ref()
                             .map(|l| Rc::ptr_eq(l, &current_z))
                             .unwrap_or(false)
                     };
@@ -1689,19 +1813,21 @@ impl VisualizableRBTree {
         Ok(())
     }
 
-    fn inorder_traverse_steps(
-        node: &Option<Rc<RefCell<Node>>>,
-        idx: usize,
-        steps: &mut Vec<Step>,
-    ) {
+    fn inorder_traverse_steps(node: &Option<Rc<RefCell<Node>>>, idx: usize, steps: &mut Vec<Step>) {
         if let Some(n) = node {
             let n = n.borrow();
             Self::inorder_traverse_steps(&n.left, idx * 2 + 1, steps);
 
             steps.push(Step {
-                description: format!("Visiting {} node with value {}",
-                    if n.color == Color::Red { "RED" } else { "BLACK" },
-                    n.value),
+                description: format!(
+                    "Visiting {} node with value {}",
+                    if n.color == Color::Red {
+                        "RED"
+                    } else {
+                        "BLACK"
+                    },
+                    n.value
+                ),
                 highlight_indices: vec![idx],
                 active_indices: vec![],
                 metadata: serde_json::json!({
@@ -1729,8 +1855,9 @@ impl VisualizableRBTree {
             if Rc::ptr_eq(n, target) {
                 Some(idx)
             } else {
-                Self::find_node_index_helper(&n.borrow().left, target, idx * 2 + 1)
-                    .or_else(|| Self::find_node_index_helper(&n.borrow().right, target, idx * 2 + 2))
+                Self::find_node_index_helper(&n.borrow().left, target, idx * 2 + 1).or_else(|| {
+                    Self::find_node_index_helper(&n.borrow().right, target, idx * 2 + 2)
+                })
             }
         })
     }
@@ -1797,7 +1924,11 @@ mod tests {
         // Insert sequence that triggers various fixup cases
         for val in [50, 25, 75, 10, 30, 60, 80, 5, 15] {
             tree.insert(val);
-            assert!(verify_rb_properties(&tree.root), "RB properties violated after inserting {}", val);
+            assert!(
+                verify_rb_properties(&tree.root),
+                "RB properties violated after inserting {}",
+                val
+            );
         }
     }
 
