@@ -36,6 +36,11 @@ public:
     /** Draw a box whose position and size are in the drawing's units */
     void draw(VisualElement box) const;
 
+    /** Draw a tree node, or the line between two of them */
+    void circle(const glm::vec2& centre, float radius, const glm::vec4& fill, const glm::vec4& border,
+                const char* label) const;
+    void line(const glm::vec2& from, const glm::vec2& to) const;
+
     /** Write text centred on a point of the drawing */
     void write(const glm::vec2& centre, const char* text, const glm::vec4& color) const;
 
