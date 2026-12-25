@@ -5,8 +5,8 @@
  * Initializes GLFW window, OpenGL context, and Dear ImGui, then runs the main application loop.
  */
 
+#include <algorithm>
 #include <iostream>
-#include <string>
 #include <memory>
 
 // OpenGL and windowing
@@ -143,8 +143,13 @@ int main() {
     // Enable MSAA (anti-aliasing)
     glfwWindowHint(GLFW_SAMPLES, 4);
 
-    // Create window
-    GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, nullptr, nullptr);
+    // Create window, no larger than the screen
+    int left = 0, top = 0, width = WINDOW_WIDTH, height = WINDOW_HEIGHT;
+    if (GLFWmonitor* monitor = glfwGetPrimaryMonitor()) {
+        glfwGetMonitorWorkarea(monitor, &left, &top, &width, &height);
+    }
+    GLFWwindow* window = glfwCreateWindow(std::min(width, WINDOW_WIDTH), std::min(height, WINDOW_HEIGHT),
+                                          WINDOW_TITLE, nullptr, nullptr);
     if (!window) {
         std::cerr << "Failed to create GLFW window\n";
         glfwTerminate();
