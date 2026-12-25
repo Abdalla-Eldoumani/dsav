@@ -55,10 +55,7 @@ pub fn bubble_sort_with_steps(arr: &mut [i32]) -> Result<Vec<Step>> {
         }
 
         steps.push(Step {
-            description: format!(
-                "Element {} is now in final position",
-                arr[n - i - 1]
-            ),
+            description: format!("Element {} is now in final position", arr[n - i - 1]),
             highlight_indices: vec![n - i - 1],
             active_indices: vec![],
             metadata: serde_json::json!({
@@ -363,7 +360,10 @@ pub fn selection_sort_with_steps(arr: &mut [i32]) -> Result<Vec<Step>> {
             if arr[j] < arr[min_idx] {
                 min_idx = j;
                 steps.push(Step {
-                    description: format!("New minimum found: {} at index {}", arr[min_idx], min_idx),
+                    description: format!(
+                        "New minimum found: {} at index {}",
+                        arr[min_idx], min_idx
+                    ),
                     highlight_indices: vec![min_idx],
                     active_indices: vec![],
                     metadata: serde_json::json!({
@@ -380,7 +380,10 @@ pub fn selection_sort_with_steps(arr: &mut [i32]) -> Result<Vec<Step>> {
             arr.swap(i, min_idx);
 
             steps.push(Step {
-                description: format!("Swapping {} at index {} with {} at index {}", arr[min_idx], min_idx, arr[i], i),
+                description: format!(
+                    "Swapping {} at index {} with {} at index {}",
+                    arr[min_idx], min_idx, arr[i], i
+                ),
                 highlight_indices: vec![],
                 active_indices: vec![i, min_idx],
                 metadata: serde_json::json!({
@@ -446,12 +449,20 @@ pub fn merge_sort_with_steps(arr: &mut [i32]) -> Result<Vec<Step>> {
     Ok(steps)
 }
 
-fn merge_sort_helper(arr: &mut [i32], left: usize, right: usize, steps: &mut Vec<Step>) -> Result<()> {
+fn merge_sort_helper(
+    arr: &mut [i32],
+    left: usize,
+    right: usize,
+    steps: &mut Vec<Step>,
+) -> Result<()> {
     if left < right {
         let mid = left + (right - left) / 2;
 
         steps.push(Step {
-            description: format!("Dividing array from index {} to {} at mid {}", left, right, mid),
+            description: format!(
+                "Dividing array from index {} to {} at mid {}",
+                left, right, mid
+            ),
             highlight_indices: (left..=right).collect(),
             active_indices: vec![mid],
             metadata: serde_json::json!({
@@ -471,12 +482,24 @@ fn merge_sort_helper(arr: &mut [i32], left: usize, right: usize, steps: &mut Vec
     Ok(())
 }
 
-fn merge(arr: &mut [i32], left: usize, mid: usize, right: usize, steps: &mut Vec<Step>) -> Result<()> {
+fn merge(
+    arr: &mut [i32],
+    left: usize,
+    mid: usize,
+    right: usize,
+    steps: &mut Vec<Step>,
+) -> Result<()> {
     let left_half = arr[left..=mid].to_vec();
     let right_half = arr[mid + 1..=right].to_vec();
 
     steps.push(Step {
-        description: format!("Merging subarrays [{}..{}] and [{}..{}]", left, mid, mid + 1, right),
+        description: format!(
+            "Merging subarrays [{}..{}] and [{}..{}]",
+            left,
+            mid,
+            mid + 1,
+            right
+        ),
         highlight_indices: (left..=right).collect(),
         active_indices: vec![],
         metadata: serde_json::json!({
