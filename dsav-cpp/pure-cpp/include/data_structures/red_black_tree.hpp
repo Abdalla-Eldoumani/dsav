@@ -299,6 +299,11 @@ public:
     }
 
 private:
+    /** A NIL leaf is black */
+    static bool isRed(const std::shared_ptr<RBTreeNode<T>>& node) {
+        return node && node->color == RBColor::RED;
+    }
+
     /**
      * @brief Insert node using BST rules, return parent
      */
@@ -457,48 +462,35 @@ private:
      * @brief Delete a node from the tree (RB tree deletion)
      */
     void deleteNode(std::shared_ptr<RBTreeNode<T>> z) {
-        if (!z) return;
+        auto removed = z->color;    // the colour that leaves the tree
+        std::shared_ptr<RBTreeNode<T>> x;       // takes the empty place, may be NIL
+        std::shared_ptr<RBTreeNode<T>> parent;  // and its parent, since NIL can't be asked
 
-        std::shared_ptr<RBTreeNode<T>> y = z;
-        std::shared_ptr<RBTreeNode<T>> x = nullptr;
-        RBColor yOriginalColor = y->color;
-
-        if (!z->left) {
-            // Case 1: No left child
-            x = z->right;
-            transplant(z, z->right);
-        } else if (!z->right) {
-            // Case 2: No right child
-            x = z->left;
-            transplant(z, z->left);
+        if (!z->left || !z->right) {
+            x = z->left ? z->left : z->right;
+            parent = z->parent;
+            transplant(z, x);
         } else {
-            // Case 3: Two children - find successor
-            y = findMin(z->right);
-            yOriginalColor = y->color;
-            x = y->right;
-
-            if (y->parent == z) {
-                if (x) x->parent = y;
+            // Two children: the next value up moves into z's place and colour
+            auto next = findMin(z->right);
+            removed = next->color;
+            x = next->right;
+            parent = next->parent;
+            if (parent == z) {
+                parent = next;
             } else {
-                transplant(y, y->right);
-                y->right = z->right;
-                if (y->right) y->right->parent = y;
+                transplant(next, x);
+                next->right = z->right;
+                next->right->parent = next;
             }
-
-            transplant(z, y);
-            y->left = z->left;
-            if (y->left) y->left->parent = y;
-            y->color = z->color;
+            transplant(z, next);
+            next->left = z->left;
+            next->left->parent = next;
+            next->color = z->color;
         }
 
-        // If we deleted a BLACK node, we need to fix violations
-        if (yOriginalColor == RBColor::BLACK && x) {
-            fixDelete(x);
-        }
-        
-        // Ensure root is BLACK
-        if (m_root) {
-            m_root->color = RBColor::BLACK;
+        if (removed == RBColor::BLACK) {
+            fixDelete(x, parent);
         }
     }
 
@@ -520,81 +512,56 @@ private:
     }
 
     /**
-     * @brief Fix RB tree properties after deletion
+     * @brief Make up for the black node that every path through x is missing
+     *
+     * @param x Node in the deleted one's place, null when it is a NIL leaf
+     * @param parent Its parent
      */
-    void fixDelete(std::shared_ptr<RBTreeNode<T>> x) {
-        while (x != m_root && x && x->color == RBColor::BLACK) {
-            if (x == x->parent->left) {
-                auto w = x->parent->right;  // Sibling
+    void fixDelete(std::shared_ptr<RBTreeNode<T>> x, std::shared_ptr<RBTreeNode<T>> parent) {
+        while (x != m_root && !isRed(x)) {
+            bool onLeft = x == parent->left;
+            auto rotateToward = [&](auto node) { onLeft ? rotateLeft(node) : rotateRight(node); };
+            auto rotateAway = [&](auto node) { onLeft ? rotateRight(node) : rotateLeft(node); };
+            // Never null: its side has at least the black node that x's side lost
+            auto sibling = onLeft ? parent->right : parent->left;
 
-                if (w && w->color == RBColor::RED) {
-                    // Case 1: Sibling is RED
-                    w->color = RBColor::BLACK;
-                    x->parent->color = RBColor::RED;
-                    rotateLeft(x->parent);
-                    w = x->parent->right;
-                }
-
-                if (w && (!w->left || w->left->color == RBColor::BLACK) &&
-                    (!w->right || w->right->color == RBColor::BLACK)) {
-                    // Case 2: Sibling is BLACK, both children BLACK
-                    w->color = RBColor::RED;
-                    x = x->parent;
-                } else {
-                    if (w && (!w->right || w->right->color == RBColor::BLACK)) {
-                        // Case 3: Sibling BLACK, left child RED, right child BLACK
-                        if (w->left) w->left->color = RBColor::BLACK;
-                        w->color = RBColor::RED;
-                        rotateRight(w);
-                        w = x->parent->right;
-                    }
-
-                    // Case 4: Sibling BLACK, right child RED
-                    if (w) {
-                        w->color = x->parent->color;
-                        x->parent->color = RBColor::BLACK;
-                        if (w->right) w->right->color = RBColor::BLACK;
-                        rotateLeft(x->parent);
-                    }
-                    x = m_root;
-                }
-            } else {
-                // Mirror cases (x is right child)
-                auto w = x->parent->left;
-
-                if (w && w->color == RBColor::RED) {
-                    w->color = RBColor::BLACK;
-                    x->parent->color = RBColor::RED;
-                    rotateRight(x->parent);
-                    w = x->parent->left;
-                }
-
-                if (w && (!w->right || w->right->color == RBColor::BLACK) &&
-                    (!w->left || w->left->color == RBColor::BLACK)) {
-                    w->color = RBColor::RED;
-                    x = x->parent;
-                } else {
-                    if (w && (!w->left || w->left->color == RBColor::BLACK)) {
-                        if (w->right) w->right->color = RBColor::BLACK;
-                        w->color = RBColor::RED;
-                        rotateLeft(w);
-                        w = x->parent->left;
-                    }
-
-                    if (w) {
-                        w->color = x->parent->color;
-                        x->parent->color = RBColor::BLACK;
-                        if (w->left) w->left->color = RBColor::BLACK;
-                        rotateRight(x->parent);
-                    }
-                    x = m_root;
-                }
+            // Case 1: the sibling is red. Turn it up, and a black one takes its place
+            if (isRed(sibling)) {
+                sibling->color = RBColor::BLACK;
+                parent->color = RBColor::RED;
+                rotateToward(parent);
+                sibling = onLeft ? parent->right : parent->left;
             }
+
+            auto inner = onLeft ? sibling->left : sibling->right;
+            auto outer = onLeft ? sibling->right : sibling->left;
+
+            // Case 2: no red to borrow, so the sibling's side loses one as well
+            if (!isRed(inner) && !isRed(outer)) {
+                sibling->color = RBColor::RED;
+                x = parent;
+                parent = x->parent;
+                continue;
+            }
+
+            // Case 3: only the inner child is red. Turn it outward
+            if (!isRed(outer)) {
+                inner->color = RBColor::BLACK;
+                sibling->color = RBColor::RED;
+                rotateAway(sibling);
+                outer = sibling;
+                sibling = inner;
+            }
+
+            // Case 4: the outer child is red, and one rotation settles it
+            sibling->color = parent->color;
+            parent->color = RBColor::BLACK;
+            outer->color = RBColor::BLACK;
+            rotateToward(parent);
+            return;
         }
 
-        if (x) {
-            x->color = RBColor::BLACK;
-        }
+        if (x) x->color = RBColor::BLACK;
     }
 
     /**
