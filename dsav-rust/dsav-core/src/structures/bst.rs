@@ -302,7 +302,10 @@ impl Visualizable for VisualizableBST {
                             (false, false) => "leaf node (no children)".to_string(),
                             (true, false) => "node with only left child".to_string(),
                             (false, true) => "node with only right child".to_string(),
-                            (true, true) => "node with two children (will replace with inorder successor)".to_string(),
+                            (true, true) => {
+                                "node with two children (will replace with inorder successor)"
+                                    .to_string()
+                            }
                         };
 
                         steps.push(Step {
