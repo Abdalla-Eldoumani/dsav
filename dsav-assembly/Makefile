@@ -5,9 +5,11 @@
 # compiler and qemu.
 ifeq ($(shell uname -m),aarch64)
 CC = gcc
+OBJCOPY = objcopy
 RUN =
 else
 CC = aarch64-linux-gnu-gcc
+OBJCOPY = aarch64-linux-gnu-objcopy
 RUN = qemu-aarch64 -L /usr/aarch64-linux-gnu
 endif
 M4 = m4
@@ -38,11 +40,21 @@ $(TARGET): $(OBJECTS)
 
 # Clean build artifacts
 clean:
-	rm -f *.s *.o $(TARGET)
+	rm -f *.s *.o $(TARGET) test/*.o test/trees
 	@echo "Clean complete"
 
 run: $(TARGET)
 	$(RUN) ./$(TARGET)
+
+# The rotations reach the root by its label, so the test needs that label too
+test/rbt_viz.o: rbt_viz.o
+	$(OBJCOPY) --globalize-symbol=rb_root $< $@
+
+test/trees: test/trees.c test/rbt_viz.o $(filter-out main.o rbt_viz.o,$(OBJECTS))
+	$(CC) $(CFLAGS) -O2 $^ -o $@
+
+test: test/trees
+	$(RUN) ./test/trees
 
 # Clean, build, run, then clean again
 both:
