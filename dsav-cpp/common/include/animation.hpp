@@ -75,7 +75,7 @@ public:
     /** Add animation to the end of the queue */
     void enqueue(Animation anim);
 
-    /** Add multiple animations to run in parallel as a group */
+    /** Queue animations that run together. What follows waits for the longest */
     void enqueueParallel(std::vector<Animation> anims);
 
     /** Update all active animations with delta time */
@@ -101,7 +101,10 @@ public:
 
     /** Check if currently processing a parallel group */
     bool isProcessingParallelGroup() const { return !m_parallelGroup.empty(); }
-    
+
+    /** Finish the animation in front, then wait before the next one */
+    void finishCurrent();
+
     /** Advance animation by one fixed step (for step-by-step playback) */
     void stepForward(float stepSize = 0.1f);
 
