@@ -6,9 +6,8 @@ set(CMAKE_SYSTEM_PROCESSOR aarch64)
 
 # Specify the cross compilers
 # Adjust these paths based on your actual ARM compiler
-# Common options: aarch64-linux-gnu-gcc, arm-linux-gnueabihf-gcc, or your custom gcarm
 
-# Option 1: If gcarm is a wrapper for aarch64-linux-gnu-gcc
+# Option 1: the cross compiler Debian and Ubuntu package
 set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
 set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
 
