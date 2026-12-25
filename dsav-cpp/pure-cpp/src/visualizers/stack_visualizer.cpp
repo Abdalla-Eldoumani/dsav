@@ -19,22 +19,7 @@ StackVisualizer::StackVisualizer(size_t maxSize)
 }
 
 void StackVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_stack.isEmpty()) {
-            m_statusText = "Stack is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "Stack has " << m_stack.size() << " element(s)";
-            if (auto top = m_stack.peek()) {
-                oss << " | Top: " << *top;
-            }
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void StackVisualizer::renderVisualization() {
@@ -308,7 +293,7 @@ void StackVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -316,7 +301,9 @@ void StackVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -495,18 +482,15 @@ void StackVisualizer::initializeRandom(size_t count) {
 }
 
 void StackVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void StackVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void StackVisualizer::step() {
-    // TODO: Implement step functionality
-    m_statusText = "Step forward (not yet implemented)";
+    m_animator.finishCurrent();
 }
 
 void StackVisualizer::reset() {
@@ -514,7 +498,6 @@ void StackVisualizer::reset() {
     m_elements.clear();
     m_animator.clear();
     m_statusText = "Stack reset";
-    m_isPaused = true;
 }
 
 void StackVisualizer::setSpeed(float speed) {
@@ -531,7 +514,7 @@ bool StackVisualizer::isAnimating() const {
 }
 
 bool StackVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void StackVisualizer::syncVisuals() {
