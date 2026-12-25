@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "algorithms/searching.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -96,6 +97,7 @@ private:
     std::vector<int> m_array;                          ///< Array being searched
     std::vector<VisualSearchElement> m_elements;       ///< Visual representation
     AnimationController m_animator;                    ///< Animation controller
+    Canvas m_canvas;                                   ///< Where the drawing sits in the window
 
     // Algorithm state
     enum class Algorithm {
