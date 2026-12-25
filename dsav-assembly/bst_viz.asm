@@ -127,6 +127,8 @@ bst_o1:             .string "O(1)"
 bst_on:             .string "O(n)"
 bst_oh:             .string "O(h)"
 bst_ologn:          .string "O(log n)"
+bst_onlogn:         .string "O(n log n)"
+bst_on2:            .string "O(n^2)"
 
 bst_msg_empty:      .string "the tree is empty. insert a value, or build the sample tree"
 bst_msg_range:      .string "values run from 0 to 99, so every node stays two digits wide"
@@ -2112,9 +2114,9 @@ bst_sample_interactive:
 
     ldr     x0, =bst_scr_sample
     ldr     x1, =bst_hint_run
-    ldr     x2, =bst_on
-    ldr     x3, =bst_on
-    ldr     x4, =bst_on
+    ldr     x2, =bst_onlogn
+    ldr     x3, =bst_onlogn
+    ldr     x4, =bst_on2
     ldr     x5, =bst_o1
     bl      bst_frame
 
