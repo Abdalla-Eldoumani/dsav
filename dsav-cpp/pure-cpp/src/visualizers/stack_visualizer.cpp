@@ -6,16 +6,16 @@
 #include "visualizers/stack_visualizer.hpp"
 #include "ui_components.hpp"
 #include <sstream>
-#include <iomanip>
 #include <random>
-#include <ctime>
 
 namespace dsav {
 
-StackVisualizer::StackVisualizer(size_t maxSize)
-    : m_statusText("Stack is empty") {
+static constexpr float LABEL_SPACE = 70.0f;     // room beside the column for its labels
+static constexpr float ABOVE = -200.0f;         // where a value comes from and goes to
+
+StackVisualizer::StackVisualizer(size_t maxSize) {
     (void)maxSize;  // Unused for now, stack has fixed size
-    syncVisuals();
+    reset();
 }
 
 void StackVisualizer::update(float deltaTime) {
@@ -23,217 +23,30 @@ void StackVisualizer::update(float deltaTime) {
 }
 
 void StackVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    const glm::vec2 box(ELEMENT_WIDTH, ELEMENT_HEIGHT);
+    m_canvas.begin(calculatePosition(m_stack.capacity() - 1) - glm::vec2(LABEL_SPACE, 0.0f),
+                   calculatePosition(0) + box + glm::vec2(LABEL_SPACE, 0.0f));
 
-    // Draw background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::mantle))
-    );
-
-    // Calculate scaled dimensions with zoom
-    float scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    float scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    float scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    // Calculate total height of full stack capacity with zoom
-    float totalStackHeight = m_stack.capacity() * scaledElementHeight +
-                             (m_stack.capacity() - 1) * scaledSpacing;
-
-    // Calculate bottom padding to center the stack vertically
-    float bottomPadding = (canvasSize.y - totalStackHeight) / 2.0f;
-    if (bottomPadding < 20.0f) {
-        bottomPadding = 20.0f;
-    }
-
-    // Apply camera offset
-    bottomPadding += m_cameraOffsetY;
-
-    // Calculate interaction hitbox (smaller, only where elements are)
-    float hitboxPadding = 40.0f;
-    ImVec2 hitboxPos = ImVec2(
-        canvasPos.x + START_X - hitboxPadding,
-        canvasPos.y + std::max(20.0f, canvasSize.y - bottomPadding - totalStackHeight - hitboxPadding)
-    );
-    ImVec2 hitboxSize = ImVec2(
-        scaledElementWidth + hitboxPadding * 2 + 100.0f, // Include space for labels
-        std::min(canvasSize.y - 40.0f, totalStackHeight + hitboxPadding * 2)
-    );
-
-    // Make sure hitbox stays within canvas
-    if (hitboxPos.y < canvasPos.y + 20.0f) {
-        hitboxSize.y -= (canvasPos.y + 20.0f - hitboxPos.y);
-        hitboxPos.y = canvasPos.y + 20.0f;
-    }
-    if (hitboxPos.y + hitboxSize.y > canvasPos.y + canvasSize.y - 20.0f) {
-        hitboxSize.y = canvasPos.y + canvasSize.y - 20.0f - hitboxPos.y;
-    }
-
-    // Set cursor position for the hitbox
-    ImGui::SetCursorScreenPos(hitboxPos);
-    ImGui::InvisibleButton("stack_canvas", hitboxSize);
-    bool isHovered = ImGui::IsItemHovered();
-    bool isActive = ImGui::IsItemActive();
-
-    // Handle mouse drag for panning
-    if (isActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-        if (!m_isDragging) {
-            m_isDragging = true;
-            m_lastMousePos = ImGui::GetMousePos();
-        } else {
-            ImVec2 currentMousePos = ImGui::GetMousePos();
-            float deltaY = currentMousePos.y - m_lastMousePos.y;
-            m_cameraOffsetY += deltaY;
-            m_lastMousePos = currentMousePos;
-        }
-    } else {
-        m_isDragging = false;
-    }
-
-    // Handle mouse wheel
-    if (isHovered) {
-        float wheel = ImGui::GetIO().MouseWheel;
-        if (wheel != 0.0f) {
-            // Check if Ctrl is held for zoom
-            if (ImGui::GetIO().KeyCtrl) {
-                // Zoom in/out
-                float oldZoom = m_zoomLevel;
-                float zoomDelta = wheel * 0.1f;
-                m_zoomLevel += zoomDelta;
-
-                // Clamp zoom level
-                if (m_zoomLevel < 0.3f) m_zoomLevel = 0.3f;
-                if (m_zoomLevel > 3.0f) m_zoomLevel = 3.0f;
-
-                // Adjust camera offset to zoom toward mouse position
-                ImVec2 mousePos = ImGui::GetMousePos();
-                float mouseRelativeY = mousePos.y - canvasPos.y - (canvasSize.y - bottomPadding);
-                float zoomRatio = m_zoomLevel / oldZoom;
-
-                // Adjust offset so zoom focuses on mouse position
-                m_cameraOffsetY = m_cameraOffsetY * zoomRatio + mouseRelativeY * (1.0f - zoomRatio);
-            } else {
-                // Regular vertical scrolling
-                m_cameraOffsetY += wheel * 50.0f;
-            }
-        }
-    }
-
-    // Recalculate with potentially updated zoom
-    scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    totalStackHeight = m_stack.capacity() * scaledElementHeight +
-                      (m_stack.capacity() - 1) * scaledSpacing;
-
-    bottomPadding = (canvasSize.y - totalStackHeight) / 2.0f;
-    if (bottomPadding < 20.0f) {
-        bottomPadding = 20.0f;
-    }
-    bottomPadding += m_cameraOffsetY;
-
-    // Clamp camera offset to prevent scrolling too far
-    float minOffset = -totalStackHeight + canvasSize.y - 40.0f;
-    float maxOffset = 0.0f;
-    if (minOffset > maxOffset) minOffset = maxOffset;
-
-    if (m_cameraOffsetY > (maxOffset + ((canvasSize.y - totalStackHeight) / 2.0f) - 20.0f)) {
-        m_cameraOffsetY = maxOffset + ((canvasSize.y - totalStackHeight) / 2.0f) - 20.0f;
-        bottomPadding = maxOffset + (canvasSize.y - totalStackHeight) / 2.0f - 20.0f + 20.0f;
-    }
-    if (bottomPadding - (canvasSize.y - totalStackHeight) / 2.0f < minOffset) {
-        m_cameraOffsetY = minOffset - ((canvasSize.y - totalStackHeight) / 2.0f);
-        bottomPadding = minOffset + (canvasSize.y - totalStackHeight) / 2.0f;
-    }
-
-    // Lambda to convert local coordinates to screen coordinates with zoom
-    auto toScreenPos = [&](const glm::vec2& localPos, float elemHeight) -> ImVec2 {
-        float scaledY = localPos.y * m_zoomLevel;
-        return ImVec2(
-            canvasPos.x + START_X,
-            canvasPos.y + canvasSize.y - bottomPadding - scaledY - elemHeight
-        );
-    };
-
-    // Draw capacity indicator (ghost boxes showing max capacity)
+    // Every slot there is, then the ones in use
     for (size_t i = 0; i < m_stack.capacity(); ++i) {
-        glm::vec2 localPos = calculatePosition(i);
-        ImVec2 screenPos = toScreenPos(localPos, scaledElementHeight);
-
-        VisualElement ghost;
-        ghost.position = glm::vec2(screenPos.x, screenPos.y);
-        ghost.size = glm::vec2(scaledElementWidth, scaledElementHeight);
-        ghost.color = colors::withAlpha(colors::mocha::surface1, 0.3f);
-        ghost.borderColor = colors::withAlpha(colors::mocha::overlay0, 0.5f);
-        ghost.borderWidth = 1.0f;
-
-        renderElement(drawList, ghost);
+        m_canvas.draw(emptySlot(calculatePosition(i), box));
+        m_canvas.write(calculatePosition(i) + glm::vec2(-25.0f, ELEMENT_HEIGHT / 2.0f),
+                       std::to_string(i).c_str(), colors::mocha::overlay2);
+    }
+    for (const auto& elem : m_elements) {
+        m_canvas.draw(elem);
     }
 
-    // Draw actual stack elements with zoom
-    for (size_t i = 0; i < m_elements.size(); ++i) {
-        glm::vec2 localPos = calculatePosition(i);
-        ImVec2 screenPos = toScreenPos(localPos, scaledElementHeight);
-
-        VisualElement renderElem = m_elements[i];
-        renderElem.position = glm::vec2(screenPos.x, screenPos.y);
-        renderElem.size = glm::vec2(scaledElementWidth, scaledElementHeight);
-        renderElement(drawList, renderElem);
-    }
-
-    // Draw "TOP" label
     if (!m_stack.isEmpty()) {
-        glm::vec2 topLocalPos = calculatePosition(m_stack.size() - 1);
-        ImVec2 topScreenPos = toScreenPos(topLocalPos, scaledElementHeight);
-        ImVec2 labelPos = ImVec2(
-            topScreenPos.x + scaledElementWidth + 20.0f,
-            topScreenPos.y + scaledElementHeight / 2.0f - 10.0f
-        );
-        drawList->AddText(
-            labelPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::blue)),
-            "← TOP"
-        );
+        m_canvas.write(calculatePosition(m_stack.size() - 1) + glm::vec2(ELEMENT_WIDTH + 35.0f, ELEMENT_HEIGHT / 2.0f),
+                       "< top", colors::mocha::blue);
     }
 
-    // Draw base label
-    glm::vec2 baseLocalPos = calculatePosition(0);
-    ImVec2 baseScreenPos = toScreenPos(baseLocalPos, scaledElementHeight);
-    ImVec2 basePos = ImVec2(
-        baseScreenPos.x - 60.0f,
-        baseScreenPos.y + scaledElementHeight / 2.0f - 10.0f
-    );
-    drawList->AddText(
-        basePos,
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-        "BASE →"
-    );
-
-    // Show interaction hints
-    if (!m_stack.isEmpty()) {
-        std::string hintText = "Drag to pan | Scroll to move | Ctrl+Scroll to zoom";
-        if (m_zoomLevel != 1.0f) {
-            hintText += " (Zoom: " + std::to_string(static_cast<int>(m_zoomLevel * 100)) + "%)";
-        }
-        ImVec2 hintSize = ImGui::CalcTextSize(hintText.c_str());
-        ImVec2 hintPos = ImVec2(
-            canvasPos.x + canvasSize.x - hintSize.x - 10.0f,
-            canvasPos.y + 10.0f
-        );
-        drawList->AddText(
-            hintPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay0)),
-            hintText.c_str()
-        );
-    }
+    m_canvas.help();
 }
 
 void StackVisualizer::renderControls() {
-    ImGui::Begin("Stack Controls");
+    ImGui::Begin("Stack###Controls");
 
     // Status
     ui::StatusText(m_statusText.c_str(), "info");
@@ -338,13 +151,15 @@ void StackVisualizer::pushValue(int value) {
     glm::vec2 targetPos = calculatePosition(newIndex);
 
     VisualElement newElem;
-    newElem.position = glm::vec2(targetPos.x, -100.0f);  // Start above screen
+    newElem.position = glm::vec2(targetPos.x, ABOVE);
     newElem.size = glm::vec2(ELEMENT_WIDTH, ELEMENT_HEIGHT);
     newElem.color = colors::semantic::elementBase;
     newElem.borderColor = colors::semantic::active;
     newElem.label = std::to_string(value);
-    newElem.sublabel = "[" + std::to_string(newIndex) + "]";
 
+    if (!m_elements.empty()) {
+        m_elements.back().borderColor = colors::semantic::elementBorder;
+    }
     m_elements.push_back(newElem);
 
     // Animate: Drop down from top
@@ -390,14 +205,14 @@ void StackVisualizer::popValue() {
 
     Animation slideUp = createMoveAnimation(
         elem.position,
-        glm::vec2(elem.position.x, -100.0f),
+        glm::vec2(elem.position.x, ABOVE),
         0.4f
     );
     slideUp.easingFn = easing::easeIn;
     slideUp.onComplete = [this, value]() {
-        // Remove visual element
+        m_elements.pop_back();
         if (!m_elements.empty()) {
-            m_elements.pop_back();
+            m_elements.back().borderColor = colors::semantic::active;
         }
 
         std::ostringstream oss;
@@ -464,8 +279,8 @@ void StackVisualizer::initializeRandom(size_t count) {
     for (size_t i = 0; i < m_elements.size(); ++i) {
         auto& elem = m_elements[i];
 
-        // Flash to show appearance
-        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.15f);
+        elem.color = colors::semantic::highlight;
+        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.1f);
         if (i == m_elements.size() - 1) {
             fadeIn.onComplete = [this, count]() {
                 std::ostringstream oss;
@@ -476,9 +291,7 @@ void StackVisualizer::initializeRandom(size_t count) {
         m_animator.enqueue(fadeIn);
     }
 
-    // Reset camera position and zoom
-    m_cameraOffsetY = 0.0f;
-    m_zoomLevel = 1.0f;
+    m_canvas.resetView();
 }
 
 void StackVisualizer::play() {
@@ -494,10 +307,14 @@ void StackVisualizer::step() {
 }
 
 void StackVisualizer::reset() {
-    m_stack.clear();
-    m_elements.clear();
     m_animator.clear();
-    m_statusText = "Stack reset";
+    m_stack.clear();
+    for (int value : {10, 20, 30}) {
+        m_stack.push(value);
+    }
+    syncVisuals();
+    m_canvas.resetView();
+    m_statusText = "Three values to start with, 30 on top";
 }
 
 void StackVisualizer::setSpeed(float speed) {
@@ -529,18 +346,14 @@ void StackVisualizer::syncVisuals() {
             ? colors::semantic::active
             : colors::semantic::elementBorder;
         elem.label = std::to_string(m_stack.at(i));
-        elem.sublabel = "[" + std::to_string(i) + "]";
 
         m_elements.push_back(elem);
     }
 }
 
 glm::vec2 StackVisualizer::calculatePosition(size_t index) const {
-    // Stack grows upward from bottom (index 0 at y=0)
-    // Higher indices have larger y values (we'll flip this when rendering)
-    float x = START_X;
-    float y = static_cast<float>(index) * (ELEMENT_HEIGHT + ELEMENT_SPACING);
-    return glm::vec2(x, y);
+    size_t fromTop = m_stack.capacity() - 1 - index;
+    return glm::vec2(0.0f, fromTop * (ELEMENT_HEIGHT + ELEMENT_SPACING));
 }
 
 } // namespace dsav
