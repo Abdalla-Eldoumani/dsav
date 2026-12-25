@@ -17,7 +17,6 @@
 #include <vector>
 #include <string>
 #include <memory>
-#include <imgui.h>
 
 namespace dsav {
 
@@ -90,16 +89,6 @@ private:
      */
     glm::vec2 calculatePosition(size_t index) const;
 
-    /**
-     * @brief Draw arrow from one node to another
-     *
-     * @param drawList ImGui draw list
-     * @param from Starting position
-     * @param to Ending position
-     * @param color Arrow color
-     */
-    void drawArrow(ImDrawList* drawList, const ImVec2& from, const ImVec2& to, ImU32 color);
-
     // Data
     LinkedList<int> m_list;                    ///< Underlying linked list data structure
     std::vector<VisualNode> m_visualNodes;     ///< Visual representation of nodes
@@ -110,15 +99,8 @@ private:
     std::string m_statusText;                  ///< Current status message
     int m_inputValue = 0;                      ///< Value for insert/search
     int m_inputIndex = 0;                      ///< Index for insert/delete
-    bool m_isPaused = true;                    ///< Pause state
     float m_speed = 1.0f;                      ///< Animation speed multiplier
     int m_initCount = 10;                      ///< Number of nodes for random initialization
-
-    // Camera/viewport control for scrolling/panning
-    float m_cameraOffsetX = 0.0f;              ///< Horizontal camera offset for panning
-    float m_zoomLevel = 1.0f;                  ///< Zoom level (1.0 = normal, >1 = zoomed in, <1 = zoomed out)
-    bool m_isDragging = false;                 ///< Mouse drag state for panning
-    ImVec2 m_lastMousePos;                     ///< Last mouse position for drag delta
 
     // Operation mode
     enum class OperationMode {
@@ -135,10 +117,7 @@ private:
     // Visual constants
     static constexpr float NODE_WIDTH = 80.0f;
     static constexpr float NODE_HEIGHT = 60.0f;
-    static constexpr float NODE_SPACING = 100.0f;  // Horizontal spacing between nodes
-    static constexpr float START_X = 150.0f;
-    static constexpr float START_Y = 200.0f;
-    static constexpr float ARROW_LENGTH = 40.0f;
+    static constexpr float NODE_SPACING = 50.0f;  // Room between nodes for an arrow
 };
 
 } // namespace dsav
