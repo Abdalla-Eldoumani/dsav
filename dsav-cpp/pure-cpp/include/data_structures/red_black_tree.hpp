@@ -12,9 +12,11 @@
 
 #pragma once
 
+#include <algorithm>
+#include <functional>
 #include <memory>
 #include <optional>
-#include <functional>
+#include <string>
 #include <vector>
 
 namespace dsav {
@@ -98,15 +100,18 @@ public:
      * @brief Insert a value into the RB tree
      *
      * @param value Value to insert
+     * @return false when the value was already there
      */
-    void insert(const T& value) {
+    bool insert(const T& value) {
+        if (search(value)) return false;
+
         auto newNode = std::make_shared<RBTreeNode<T>>(value, RBColor::RED);
 
         if (!m_root) {
             m_root = newNode;
             m_root->color = RBColor::BLACK;  // Property 2: root is BLACK
             m_size++;
-            return;
+            return true;
         }
 
         // Standard BST insertion
@@ -117,6 +122,7 @@ public:
 
         // Fix RB tree properties
         fixInsert(newNode);
+        return true;
     }
 
     /**
@@ -305,15 +311,11 @@ private:
                 root->left = newNode;
                 return root;
             }
-        } else if (newNode->data > root->data) {
-            if (root->right) {
-                return insertBST(root->right, newNode);
-            } else {
-                root->right = newNode;
-                return root;
-            }
         }
-        // Duplicate value - don't insert
+        if (root->right) {
+            return insertBST(root->right, newNode);
+        }
+        root->right = newNode;
         return root;
     }
 
