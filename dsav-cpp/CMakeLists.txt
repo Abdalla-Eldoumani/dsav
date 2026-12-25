@@ -76,6 +76,7 @@ target_include_directories(glad PUBLIC
 add_library(dsav-common STATIC
     common/src/renderer.cpp
     common/src/animation.cpp
+    common/src/canvas.cpp
     common/src/ui_components.cpp
     common/src/color_scheme.cpp
 )
