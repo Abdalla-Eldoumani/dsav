@@ -40,10 +40,10 @@ struct RBTreeNode {
     RBColor color;
     std::shared_ptr<RBTreeNode<T>> left;
     std::shared_ptr<RBTreeNode<T>> right;
-    std::shared_ptr<RBTreeNode<T>> parent;  // Required for RB tree operations
+    std::weak_ptr<RBTreeNode<T>> parent;  // weak, or a parent and child would keep each other alive
 
     explicit RBTreeNode(const T& value, RBColor nodeColor = RBColor::RED)
-        : data(value), color(nodeColor), left(nullptr), right(nullptr), parent(nullptr) {}
+        : data(value), color(nodeColor) {}
 };
 
 /**
@@ -330,9 +330,9 @@ private:
      * @param node Newly inserted node (starts RED)
      */
     void fixInsert(std::shared_ptr<RBTreeNode<T>> node) {
-        while (node != m_root && node->parent && node->parent->color == RBColor::RED) {
-            auto parent = node->parent;
-            auto grandparent = parent->parent;
+        while (node != m_root && isRed(node->parent.lock())) {
+            auto parent = node->parent.lock();
+            auto grandparent = parent->parent.lock();
 
             if (!grandparent) break;
 
@@ -351,9 +351,9 @@ private:
                     if (node == parent->right) {
                         node = parent;
                         rotateLeft(node);
-                        parent = node->parent;
+                        parent = node->parent.lock();
                         if (!parent) break;
-                        grandparent = parent->parent;
+                        grandparent = parent->parent.lock();
                         if (!grandparent) break;
                     }
 
@@ -378,9 +378,9 @@ private:
                     if (node == parent->left) {
                         node = parent;
                         rotateRight(node);
-                        parent = node->parent;
+                        parent = node->parent.lock();
                         if (!parent) break;
-                        grandparent = parent->parent;
+                        grandparent = parent->parent.lock();
                         if (!grandparent) break;
                     }
 
@@ -414,14 +414,7 @@ private:
             y->left->parent = x;
         }
 
-        y->parent = x->parent;
-        if (!x->parent) {
-            m_root = y;
-        } else if (x == x->parent->left) {
-            x->parent->left = y;
-        } else {
-            x->parent->right = y;
-        }
+        transplant(x, y);
 
         y->left = x;
         x->parent = y;
@@ -445,14 +438,7 @@ private:
             x->right->parent = y;
         }
 
-        x->parent = y->parent;
-        if (!y->parent) {
-            m_root = x;
-        } else if (y == y->parent->left) {
-            y->parent->left = x;
-        } else {
-            y->parent->right = x;
-        }
+        transplant(y, x);
 
         x->right = y;
         y->parent = x;
@@ -468,14 +454,14 @@ private:
 
         if (!z->left || !z->right) {
             x = z->left ? z->left : z->right;
-            parent = z->parent;
+            parent = z->parent.lock();
             transplant(z, x);
         } else {
             // Two children: the next value up moves into z's place and colour
             auto next = findMin(z->right);
             removed = next->color;
             x = next->right;
-            parent = next->parent;
+            parent = next->parent.lock();
             if (parent == z) {
                 parent = next;
             } else {
@@ -498,12 +484,13 @@ private:
      * @brief Replace subtree rooted at u with subtree rooted at v
      */
     void transplant(std::shared_ptr<RBTreeNode<T>> u, std::shared_ptr<RBTreeNode<T>> v) {
-        if (!u->parent) {
+        auto parent = u->parent.lock();
+        if (!parent) {
             m_root = v;
-        } else if (u == u->parent->left) {
-            u->parent->left = v;
+        } else if (u == parent->left) {
+            parent->left = v;
         } else {
-            u->parent->right = v;
+            parent->right = v;
         }
 
         if (v) {
@@ -540,7 +527,7 @@ private:
             if (!isRed(inner) && !isRed(outer)) {
                 sibling->color = RBColor::RED;
                 x = parent;
-                parent = x->parent;
+                parent = x->parent.lock();
                 continue;
             }
 
