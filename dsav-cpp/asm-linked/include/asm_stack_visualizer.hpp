@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "asm_interface.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -72,12 +73,11 @@ private:
     // Visual representation
     std::vector<VisualElement> m_elements;     ///< Visual representation of stack elements
     AnimationController m_animator;            ///< Animation controller
+    Canvas m_canvas;                           ///< Where the drawing sits in the window
 
     // UI state
     std::string m_statusText;                  ///< Current status message
     int m_inputValue = 0;                      ///< Value to push (from UI input)
-    int m_lastPoppedValue = 0;                 ///< Last value popped (for display)
-    int m_lastPeekedValue = 0;                 ///< Last value peeked (for display)
     bool m_isPaused = true;                    ///< Pause state
     float m_speed = 1.0f;                      ///< Animation speed multiplier
 
