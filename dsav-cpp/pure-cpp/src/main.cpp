@@ -43,6 +43,8 @@
 
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 800;
+constexpr float SIDEBAR_WIDTH = 205.0f;
+constexpr float CONTROLS_WIDTH = 330.0f;
 constexpr const char* WINDOW_TITLE = "DSAV - Data Structures & Algorithms Visualizer";
 constexpr const char* GLSL_VERSION = "#version 330 core";
 
@@ -72,8 +74,9 @@ static void dockPanels(ImGuiID dockspace, const ImVec2& size) {
     ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dockspace, size);
     ImGuiID middle = dockspace;
-    ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.16f, nullptr, &middle);
-    ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.31f, nullptr, &middle);
+    ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, SIDEBAR_WIDTH / size.x, nullptr, &middle);
+    ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, CONTROLS_WIDTH / (size.x - SIDEBAR_WIDTH),
+                                                nullptr, &middle);
     ImGui::DockBuilderDockWindow("Views", left);
     ImGui::DockBuilderDockWindow("Visualization", middle);
     ImGui::DockBuilderDockWindow("###Controls", right);
