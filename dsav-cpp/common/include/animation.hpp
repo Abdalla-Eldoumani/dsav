@@ -122,13 +122,4 @@ Animation createMoveAnimation(glm::vec2& pos, const glm::vec2& target, float dur
 /** Create animation that changes a color to a target */
 Animation createColorAnimation(glm::vec4& color, const glm::vec4& target, float duration);
 
-/** Create animation that scales a value to a target */
-Animation createScaleAnimation(float& scale, float target, float duration);
-
-/** Create animation that fades alpha to a target */
-Animation createFadeAnimation(float& alpha, float target, float duration);
-
-/** Create a delay/pause animation */
-Animation createDelayAnimation(float duration);
-
 } // namespace dsav
