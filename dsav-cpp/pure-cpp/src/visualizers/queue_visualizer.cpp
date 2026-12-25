@@ -19,22 +19,7 @@ QueueVisualizer::QueueVisualizer(size_t maxSize)
 }
 
 void QueueVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_queue.isEmpty()) {
-            m_statusText = "Queue is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "Queue has " << m_queue.size() << " element(s)";
-            if (auto front = m_queue.peek()) {
-                oss << " | Front: " << *front;
-            }
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void QueueVisualizer::renderVisualization() {
@@ -328,7 +313,7 @@ void QueueVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -336,7 +321,9 @@ void QueueVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -525,18 +512,15 @@ void QueueVisualizer::initializeRandom(size_t count) {
 }
 
 void QueueVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void QueueVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void QueueVisualizer::step() {
-    // TODO: Implement step functionality
-    m_statusText = "Step forward (not yet implemented)";
+    m_animator.finishCurrent();
 }
 
 void QueueVisualizer::reset() {
@@ -544,7 +528,6 @@ void QueueVisualizer::reset() {
     m_elements.clear();
     m_animator.clear();
     m_statusText = "Queue reset";
-    m_isPaused = true;
 }
 
 void QueueVisualizer::setSpeed(float speed) {
@@ -561,7 +544,7 @@ bool QueueVisualizer::isAnimating() const {
 }
 
 bool QueueVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void QueueVisualizer::syncVisuals() {
