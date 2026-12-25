@@ -5,85 +5,46 @@
 
 #include "asm_stack_visualizer.hpp"
 #include <sstream>
-#include <iomanip>
 
 namespace dsav {
 
+static constexpr float LABEL_SPACE = 70.0f;     // room beside the column for its labels
+
 AsmStackVisualizer::AsmStackVisualizer() {
-    // Initialize assembly stack (clears it)
     stack_clear();
-
-    // Sync visual state
+    for (int value : {10, 20, 30}) {
+        stack_push(value);
+    }
     syncFromAssembly();
-
-    m_statusText = "Stack initialized (assembly backend)";
+    m_statusText = "Three values, pushed by the assembly";
 }
 
 void AsmStackVisualizer::update(float deltaTime) {
-    // Update animations
-    m_animator.update(deltaTime * m_speed);
+    m_animator.update(deltaTime);
 }
 
 void AsmStackVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 windowPos = ImGui::GetCursorScreenPos();
+    const glm::vec2 box(ELEMENT_WIDTH, ELEMENT_HEIGHT);
+    const int capacity = stack_get_capacity();
+    const int top = stack_get_top();
+    m_canvas.begin(calculatePosition(capacity - 1) - glm::vec2(LABEL_SPACE, 0.0f),
+                   calculatePosition(0) + box + glm::vec2(LABEL_SPACE, 0.0f));
 
-    // Draw capacity indicator
-    int capacity = stack_get_capacity();
-    int top = stack_get_top();
-    int size = top + 1;
-
-    // Draw empty stack slots
+    // Every slot there is, then the ones in use
     for (int i = 0; i < capacity; ++i) {
-        glm::vec2 pos = calculatePosition(i);
-        ImVec2 topLeft(windowPos.x + pos.x, windowPos.y + pos.y);
-        ImVec2 bottomRight(topLeft.x + ELEMENT_WIDTH, topLeft.y + ELEMENT_HEIGHT);
-
-        // Draw empty slot outline
-        ImU32 outlineColor = IM_COL32(60, 60, 60, 100);
-        drawList->AddRect(topLeft, bottomRight, outlineColor, 4.0f, 0, 1.5f);
+        m_canvas.draw(emptySlot(calculatePosition(i), box));
+        m_canvas.write(calculatePosition(i) + glm::vec2(-25.0f, ELEMENT_HEIGHT / 2.0f),
+                       std::to_string(i).c_str(), colors::mocha::overlay2);
+    }
+    for (const auto& elem : m_elements) {
+        m_canvas.draw(elem);
+    }
+    if (top >= 0) {
+        m_canvas.write(calculatePosition(top) + glm::vec2(ELEMENT_WIDTH + 35.0f, ELEMENT_HEIGHT / 2.0f),
+                       "< top", colors::mocha::blue);
     }
 
-    // Draw stack elements
-    for (const auto& element : m_elements) {
-        glm::vec2 pos = element.position;
-        ImVec2 topLeft(windowPos.x + pos.x, windowPos.y + pos.y);
-        ImVec2 bottomRight(topLeft.x + ELEMENT_WIDTH, topLeft.y + ELEMENT_HEIGHT);
-
-        // Draw filled rectangle
-        ImU32 fillColor = ImGui::ColorConvertFloat4ToU32(colors::toImGui(element.color));
-        ImU32 borderColor = ImGui::ColorConvertFloat4ToU32(colors::toImGui(element.borderColor));
-
-        drawList->AddRectFilled(topLeft, bottomRight, fillColor, 4.0f);
-        drawList->AddRect(topLeft, bottomRight, borderColor, 4.0f, 0, 2.0f);
-
-        // Draw value text (centered)
-        ImVec2 textSize = ImGui::CalcTextSize(element.label.c_str());
-        ImVec2 textPos(
-            topLeft.x + (ELEMENT_WIDTH - textSize.x) * 0.5f,
-            topLeft.y + (ELEMENT_HEIGHT - textSize.y) * 0.5f
-        );
-
-        drawList->AddText(textPos, IM_COL32(255, 255, 255, 255), element.label.c_str());
-
-        // Draw sublabel (TOP indicator)
-        if (!element.sublabel.empty()) {
-            ImVec2 sublabelSize = ImGui::CalcTextSize(element.sublabel.c_str());
-            ImVec2 sublabelPos(
-                topLeft.x + (ELEMENT_WIDTH - sublabelSize.x) * 0.5f,
-                topLeft.y - 20.0f
-            );
-            drawList->AddText(sublabelPos,
-                ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::green)),
-                element.sublabel.c_str());
-        }
-    }
-
-    // Draw info text
-    std::ostringstream info;
-    info << "Size: " << size << " / " << capacity;
-    ImVec2 infoPos(windowPos.x + START_X, windowPos.y + 20.0f);
-    drawList->AddText(infoPos, IM_COL32(255, 255, 255, 255), info.str().c_str());
+    m_canvas.help();
 }
 
 void AsmStackVisualizer::renderControls() {
@@ -125,16 +86,15 @@ void AsmStackVisualizer::renderControls() {
 }
 
 void AsmStackVisualizer::play() {
-    m_isPaused = false;
+    m_animator.setPaused(false);
 }
 
 void AsmStackVisualizer::pause() {
-    m_isPaused = true;
+    m_animator.setPaused(true);
 }
 
 void AsmStackVisualizer::step() {
-    // Step through one animation frame
-    m_animator.update(0.016f);  // ~60fps
+    m_animator.finishCurrent();
 }
 
 void AsmStackVisualizer::reset() {
@@ -151,7 +111,7 @@ void AsmStackVisualizer::reset() {
 }
 
 void AsmStackVisualizer::setSpeed(float speed) {
-    m_speed = speed;
+    m_animator.setSpeedMultiplier(speed);
 }
 
 std::string AsmStackVisualizer::getStatusText() const {
@@ -163,7 +123,7 @@ bool AsmStackVisualizer::isAnimating() const {
 }
 
 bool AsmStackVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void AsmStackVisualizer::pushValue(int value) {
@@ -181,7 +141,7 @@ void AsmStackVisualizer::pushValue(int value) {
             // Animate the new element dropping in
             auto& newElement = m_elements.back();
             float targetY = newElement.position.y;
-            newElement.position.y = -100.0f;  // Start above view
+            newElement.position.y = -200.0f;  // Start above view
 
             // Create drop animation
             m_animator.enqueue(createMoveAnimation(
@@ -248,7 +208,6 @@ void AsmStackVisualizer::syncFromAssembly() {
     for (int i = 0; i <= top && i < capacity; ++i) {
         VisualElement elem;
         elem.label = std::to_string(data[i]);
-        elem.sublabel = (i == top) ? "TOP" : "";
         elem.position = calculatePosition(i);
         elem.size = glm::vec2(ELEMENT_WIDTH, ELEMENT_HEIGHT);
         elem.color = colors::semantic::elementBase;
@@ -258,9 +217,8 @@ void AsmStackVisualizer::syncFromAssembly() {
 }
 
 glm::vec2 AsmStackVisualizer::calculatePosition(size_t index) const {
-    float x = START_X;
-    float y = START_Y - (index * (ELEMENT_HEIGHT + ELEMENT_SPACING));
-    return glm::vec2(x, y);
+    int fromTop = stack_get_capacity() - 1 - static_cast<int>(index);
+    return glm::vec2(0.0f, fromTop * (ELEMENT_HEIGHT + ELEMENT_SPACING));
 }
 
 } // namespace dsav
