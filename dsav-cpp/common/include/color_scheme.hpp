@@ -115,6 +115,14 @@ namespace semantic {
 }
 
 /**
+ * @brief The text colour that reads best on a fill
+ *
+ * @param fill Colour behind the text
+ * @return Dark text for the light accents, light text for the dark surfaces
+ */
+const glm::vec4& textOn(const glm::vec4& fill);
+
+/**
  * @brief Convert glm::vec4 color to ImGui's ImVec4 format
  *
  * @param c Color in glm::vec4 format (RGBA, 0.0-1.0)
