@@ -22,19 +22,7 @@ ArrayVisualizer::ArrayVisualizer()
 }
 
 void ArrayVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_array.isEmpty()) {
-            m_statusText = "Array is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "Array has " << m_array.size() << " element(s)";
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void ArrayVisualizer::renderVisualization() {
@@ -349,7 +337,7 @@ void ArrayVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -357,7 +345,9 @@ void ArrayVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -607,18 +597,15 @@ void ArrayVisualizer::initializeRandomArray(size_t count) {
 }
 
 void ArrayVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void ArrayVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void ArrayVisualizer::step() {
-    // TODO: Implement step functionality
-    m_statusText = "Step forward (not yet implemented)";
+    m_animator.finishCurrent();
 }
 
 void ArrayVisualizer::reset() {
@@ -633,7 +620,6 @@ void ArrayVisualizer::reset() {
     syncVisuals();
 
     m_statusText = "Array reset";
-    m_isPaused = true;
 }
 
 void ArrayVisualizer::setSpeed(float speed) {
@@ -650,7 +636,7 @@ bool ArrayVisualizer::isAnimating() const {
 }
 
 bool ArrayVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void ArrayVisualizer::syncVisuals() {
