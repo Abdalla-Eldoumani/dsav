@@ -5,6 +5,7 @@
 
 #include "visualizers/sorting_visualizer.hpp"
 #include "color_scheme.hpp"
+#include "ui_components.hpp"
 #include "animation.hpp"
 #include <algorithm>
 #include <random>
@@ -14,11 +15,13 @@
 
 namespace dsav {
 
+static constexpr float LABEL_SPACE = 30.0f;     // room above and below the bars for their labels
+
 SortingVisualizer::SortingVisualizer() {
     // Initialize with a random array
     randomizeArray();
     syncVisuals();
-    m_statusText = "Ready to sort. Click 'Start Sort' or 'Step' to begin.";
+    m_statusText = "Press Play to sort, or Step to go one comparison at a time.";
 }
 
 void SortingVisualizer::update(float deltaTime) {
@@ -40,186 +43,33 @@ void SortingVisualizer::update(float deltaTime) {
 }
 
 void SortingVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    const float floor = MAX_VALUE * ELEMENT_HEIGHT_SCALE;
+    const float width = m_elements.size() * (ELEMENT_WIDTH + ELEMENT_SPACING) - ELEMENT_SPACING;
+    m_canvas.begin(glm::vec2(0.0f, -LABEL_SPACE), glm::vec2(width, floor + LABEL_SPACE));
 
-    // Ensure minimum canvas size
-    if (canvasSize.x < 50.0f) canvasSize.x = 800.0f;
-    if (canvasSize.y < 50.0f) canvasSize.y = 600.0f;
-
-    // Draw canvas background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::base))
-    );
-
-    // Calculate smaller hitbox (with padding on all sides)
-    const float padding = 20.0f;
-    ImVec2 hitboxMin = ImVec2(canvasPos.x + padding, canvasPos.y + padding);
-    ImVec2 hitboxMax = ImVec2(canvasPos.x + canvasSize.x - padding, canvasPos.y + canvasSize.y - padding - 40.0f);
-
-    // Camera controls - Mouse interaction within smaller hitbox
-    ImVec2 mousePos = ImGui::GetMousePos();
-    bool isInHitbox = (mousePos.x >= hitboxMin.x && mousePos.x <= hitboxMax.x &&
-                       mousePos.y >= hitboxMin.y && mousePos.y <= hitboxMax.y);
-
-    if (isInHitbox) {
-        // Panning - Drag with mouse
-        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left, 1.0f)) {
-            if (!m_isDragging) {
-                m_isDragging = true;
-                m_lastMousePos = mousePos;
-            }
-            ImVec2 delta = ImVec2(mousePos.x - m_lastMousePos.x, mousePos.y - m_lastMousePos.y);
-            m_cameraOffsetX += delta.x;
-            m_cameraOffsetY += delta.y;
-            m_lastMousePos = mousePos;
-
-            // Prevent window from being dragged when we're panning the canvas
-            ImGui::SetWindowFocus();
-        } else {
-            m_isDragging = false;
-        }
-
-        // Zooming - Ctrl + Scroll
-        ImGuiIO& io = ImGui::GetIO();
-        if (io.KeyCtrl && io.MouseWheel != 0.0f) {
-            float zoomDelta = io.MouseWheel * 0.1f;
-            float oldZoom = m_zoomLevel;
-            m_zoomLevel += zoomDelta;
-            m_zoomLevel = std::clamp(m_zoomLevel, 0.3f, 3.0f);
-
-            // Zoom focus on mouse cursor position
-            float ratio = (m_zoomLevel - oldZoom) / oldZoom;
-            float relativeX = mousePos.x - canvasPos.x - m_cameraOffsetX;
-            float relativeY = mousePos.y - canvasPos.y - m_cameraOffsetY;
-            m_cameraOffsetX -= relativeX * ratio;
-            m_cameraOffsetY -= relativeY * ratio;
-        }
-        // Scrolling - Mouse wheel (vertical)
-        else if (io.MouseWheel != 0.0f) {
-            m_cameraOffsetY += io.MouseWheel * 30.0f;
-        }
-        // Horizontal scrolling - Shift + Mouse wheel
-        else if (io.KeyShift && io.MouseWheelH != 0.0f) {
-            m_cameraOffsetX += io.MouseWheelH * 30.0f;
-        }
-    }
-
-    // Apply camera offset
-    float horizontalOffset = m_cameraOffsetX;
-    float verticalOffset = m_cameraOffsetY;
-
-    // Draw grid lines (with zoom and offset)
-    ImU32 gridColor = ImGui::ColorConvertFloat4ToU32(ImVec4(0.3f, 0.3f, 0.3f, 0.5f));
-    for (int i = 0; i <= 10; ++i) {
-        float y = (canvasSize.y / 10.0f) * i * m_zoomLevel;
-        drawList->AddLine(
-            ImVec2(canvasPos.x, canvasPos.y + y + verticalOffset),
-            ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + y + verticalOffset),
-            gridColor,
-            1.0f
-        );
-    }
-
-    // Draw elements as vertical bars (with zoom and offset)
     for (size_t i = 0; i < m_elements.size(); ++i) {
-        const auto& elem = m_elements[i];
+        VisualElement bar;
+        bar.position = m_elements[i].position;
+        bar.size = m_elements[i].size;
+        bar.color = m_elements[i].color;
+        bar.borderWidth = 0.0f;
+        bar.cornerRadius = 3.0f;
+        m_canvas.draw(bar);
 
-        // Calculate bar height based on value (scaled)
-        float barHeight = elem.value * ELEMENT_HEIGHT_SCALE * m_zoomLevel;
-        float scaledWidth = ELEMENT_WIDTH * m_zoomLevel;
-        float scaledX = elem.position.x * m_zoomLevel;
-        float scaledBaseY = BASE_Y * m_zoomLevel;
-
-        // Draw bar (from bottom up)
-        ImVec2 topLeft = ImVec2(
-            canvasPos.x + scaledX + horizontalOffset,
-            canvasPos.y + scaledBaseY - barHeight + verticalOffset
-        );
-        ImVec2 bottomRight = ImVec2(
-            canvasPos.x + scaledX + scaledWidth + horizontalOffset,
-            canvasPos.y + scaledBaseY + verticalOffset
-        );
-
-        // Draw filled bar
-        drawList->AddRectFilled(
-            topLeft,
-            bottomRight,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(elem.color)),
-            4.0f * m_zoomLevel
-        );
-
-        // Draw border
-        drawList->AddRect(
-            topLeft,
-            bottomRight,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(elem.borderColor)),
-            4.0f * m_zoomLevel,
-            0,
-            2.0f
-        );
-
-        // Draw value label on top of bar
-        ImVec2 labelPos = ImVec2(
-            topLeft.x + (scaledWidth - ImGui::CalcTextSize(elem.label.c_str()).x) / 2.0f,
-            topLeft.y - 20.0f * m_zoomLevel
-        );
-        drawList->AddText(
-            labelPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textPrimary)),
-            elem.label.c_str()
-        );
-
-        // Draw index label at bottom
-        std::string indexLabel = "[" + std::to_string(i) + "]";
-        ImVec2 indexPos = ImVec2(
-            topLeft.x + (scaledWidth - ImGui::CalcTextSize(indexLabel.c_str()).x) / 2.0f,
-            bottomRight.y + 5.0f * m_zoomLevel
-        );
-        drawList->AddText(
-            indexPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textSecondary)),
-            indexLabel.c_str()
-        );
+        const float middle = bar.position.x + ELEMENT_WIDTH / 2.0f;
+        m_canvas.write(glm::vec2(middle, bar.position.y - LABEL_SPACE / 2.0f), m_elements[i].label.c_str(),
+                       colors::semantic::textPrimary);
+        m_canvas.write(glm::vec2(middle, floor + LABEL_SPACE / 2.0f), std::to_string(i).c_str(),
+                       colors::mocha::overlay2);
     }
 
-    // Draw algorithm info
-    std::string algoName;
-    switch (m_currentAlgorithm) {
-        case Algorithm::BubbleSort:    algoName = "Bubble Sort"; break;
-        case Algorithm::SelectionSort: algoName = "Selection Sort"; break;
-        case Algorithm::InsertionSort: algoName = "Insertion Sort"; break;
-        case Algorithm::MergeSort:     algoName = "Merge Sort"; break;
-        case Algorithm::QuickSort:     algoName = "Quick Sort"; break;
-    }
-
-    ImVec2 algoTextPos = ImVec2(canvasPos.x + 10.0f, canvasPos.y + 10.0f);
-    drawList->AddText(
-        algoTextPos,
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::active)),
-        algoName.c_str()
-    );
-
-    // Draw hint text at bottom showing controls and zoom level
-    ImVec2 hintPos = ImVec2(canvasPos.x + 10.0f, canvasPos.y + canvasSize.y - 30.0f);
-    std::ostringstream hintStream;
-    hintStream << "Drag: Pan | Scroll: Move | Ctrl+Scroll: Zoom | Zoom: "
-               << std::fixed << std::setprecision(1) << (m_zoomLevel * 100.0f) << "%";
-    drawList->AddText(
-        hintPos,
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-        hintStream.str().c_str()
-    );
-
-    // Reserve space for the canvas
-    ImGui::Dummy(canvasSize);
+    static const char* names[] = {"Bubble sort", "Selection sort", "Insertion sort", "Merge sort", "Quick sort"};
+    m_canvas.caption(names[static_cast<int>(m_currentAlgorithm)]);
+    m_canvas.help();
 }
 
 void SortingVisualizer::renderControls() {
-    ImGui::Begin("Sorting Controls");
+    ImGui::Begin("Sorting###Controls");
 
     // Algorithm selection
     ImGui::Text("Algorithm:");
@@ -248,47 +98,19 @@ void SortingVisualizer::renderControls() {
 
     ImGui::Separator();
 
-    // Playback controls
-    ImGui::Text("Playback:");
+    ui::PlaybackControls(
+        m_isPaused,
+        [this]() { play(); },
+        [this]() { pause(); },
+        [this]() { step(); },
+        [this]() { reset(); }
+    );
 
-    ImGui::BeginGroup();
-    if (ImGui::Button("⏮ Reset")) {
-        reset();
-    }
-    ImGui::SameLine();
-
-    if (m_isPaused) {
-        if (ImGui::Button("▶ Play")) {
-            play();
-        }
-    } else {
-        if (ImGui::Button("⏸ Pause")) {
-            pause();
-        }
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("⏩ Step")) {
-        step();
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("Start Sort")) {
-        startSort();
-    }
-    ImGui::EndGroup();
-
-    ImGui::Separator();
-
-    // Speed control
-    ImGui::Text("Speed:");
-    if (ImGui::SliderFloat("##Speed", &m_speed, 0.1f, 5.0f, "%.1fx")) {
+    ImGui::Spacing();
+    if (ui::SpeedSlider(m_speed)) {
         setSpeed(m_speed);
     }
-
-    if (ImGui::SliderInt("Step Delay (ms)", &m_stepDelay, 10, 2000)) {
-        // Delay updated
-    }
+    ImGui::SliderInt("Step Delay (ms)", &m_stepDelay, 10, 2000);
 
     ImGui::Separator();
 
@@ -344,7 +166,7 @@ void SortingVisualizer::reset() {
     // Regenerate random array
     randomizeArray();
 
-    m_statusText = "Reset complete. Ready to sort.";
+    m_statusText = "A new array. Press Play to sort it.";
 }
 
 void SortingVisualizer::setSpeed(float speed) {
@@ -447,9 +269,8 @@ void SortingVisualizer::syncVisuals() {
 }
 
 glm::vec2 SortingVisualizer::calculatePosition(size_t index) const {
-    float x = START_X + index * (ELEMENT_WIDTH + ELEMENT_SPACING);
-    float y = BASE_Y;  // All bars share same baseline
-    return glm::vec2(x, y);
+    // Every bar stands on the same floor
+    return glm::vec2(index * (ELEMENT_WIDTH + ELEMENT_SPACING), (MAX_VALUE - m_array[index]) * ELEMENT_HEIGHT_SCALE);
 }
 
 void SortingVisualizer::executeStep() {
@@ -480,7 +301,7 @@ void SortingVisualizer::executeStep() {
                         m_statusText = oss.str();
                     } else if (state == algorithms::SortState::Swapping) {
                         std::ostringstream oss;
-                        oss << "Swapping: arr[" << j << "] ↔ arr[" << (j+1) << "]";
+                        oss << "Swapping: arr[" << j << "] and arr[" << (j+1) << "]";
                         m_statusText = oss.str();
                     }
                 }
