@@ -100,6 +100,9 @@ option(BUILD_ASM_LINKED "Force build assembly-linked version (requires ARM toolc
 # Pure C++ version
 add_subdirectory(pure-cpp)
 
+enable_testing()
+add_subdirectory(tests)
+
 # Assembly-linked version
 # Build if: (1) ARM64 architecture, OR (2) User forces with -DBUILD_ASM_LINKED=ON
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64" OR BUILD_ASM_LINKED)
