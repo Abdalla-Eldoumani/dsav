@@ -291,7 +291,6 @@ void SortingVisualizer::executeStep() {
                     m_isPaused = true;
                 } else {
                     auto state = m_bubbleSorter->getState();
-                    int i = m_bubbleSorter->getIndexI();
                     int j = m_bubbleSorter->getIndexJ();
 
                     if (state == algorithms::SortState::Comparing) {
@@ -420,7 +419,6 @@ void SortingVisualizer::updateColors() {
     switch (m_currentAlgorithm) {
         case Algorithm::BubbleSort:
             if (m_bubbleSorter) {
-                int i = m_bubbleSorter->getIndexI();
                 int j = m_bubbleSorter->getIndexJ();
                 auto state = m_bubbleSorter->getState();
 
@@ -452,7 +450,6 @@ void SortingVisualizer::updateColors() {
 
         case Algorithm::SelectionSort:
             if (m_selectionSorter) {
-                int current = m_selectionSorter->getCurrentIndex();
                 int minIdx = m_selectionSorter->getMinIndex();
                 int compareIdx = m_selectionSorter->getCompareIndex();
 
