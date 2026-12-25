@@ -47,7 +47,7 @@ void PlaybackControls(bool isPaused,
     ImGui::BeginGroup();
 
     // Reset button
-    if (ImGui::Button("⏮##reset")) {
+    if (ImGui::Button("Reset")) {
         if (onReset) onReset();
     }
     if (ImGui::IsItemHovered()) {
@@ -58,14 +58,14 @@ void PlaybackControls(bool isPaused,
 
     // Play/Pause button
     if (isPaused) {
-        if (ButtonSuccess("▶##play", ImVec2(50, 0))) {
+        if (ButtonSuccess("Play", ImVec2(60, 0))) {
             if (onPlay) onPlay();
         }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Play animation");
         }
     } else {
-        if (ImGui::Button("⏸##pause", ImVec2(50, 0))) {
+        if (ImGui::Button("Pause", ImVec2(60, 0))) {
             if (onPause) onPause();
         }
         if (ImGui::IsItemHovered()) {
@@ -76,11 +76,11 @@ void PlaybackControls(bool isPaused,
     ImGui::SameLine();
 
     // Step button
-    if (ImGui::Button("⏩##step")) {
+    if (ImGui::Button("Step")) {
         if (onStep) onStep();
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Step forward one operation");
+        ImGui::SetTooltip("Finish the current animation, then wait");
     }
 
     ImGui::EndGroup();
@@ -111,7 +111,9 @@ void StatusText(const char* text, const char* type) {
         color = colors::semantic::info;
     }
 
+    ImGui::PushTextWrapPos(0.0f);
     ImGui::TextColored(colors::toImGui(color), "%s", text);
+    ImGui::PopTextWrapPos();
 }
 
 void Tooltip(const char* text) {
