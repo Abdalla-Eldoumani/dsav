@@ -8,9 +8,10 @@
 
 #pragma once
 
+#include <algorithm>
+#include <functional>
 #include <memory>
 #include <optional>
-#include <functional>
 #include <vector>
 
 namespace dsav {
@@ -50,10 +51,13 @@ public:
      * @brief Insert a value into the BST
      *
      * @param value Value to insert
+     * @return false when the value was already there
      */
-    void insert(const T& value) {
+    bool insert(const T& value) {
+        if (search(value)) return false;
         m_root = insertRecursive(m_root, value);
         m_size++;
+        return true;
     }
 
     /**
