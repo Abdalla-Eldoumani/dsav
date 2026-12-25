@@ -2,8 +2,8 @@
 
 This shows data structures and algorithms one step after another, so a student
 can see where a value goes, which values get compared, and how a red-black tree
-repairs itself. There are three versions: ARM64 assembly in the terminal, C++
-with OpenGL, and Rust with egui.
+repairs itself. One version is written in ARM64 assembly for the terminal, one
+in C++ with OpenGL and one in Rust with egui.
 
 ![The assembly version inserting values into a red-black tree, with the cost of the run beside it](docs/assembly.gif)
 
