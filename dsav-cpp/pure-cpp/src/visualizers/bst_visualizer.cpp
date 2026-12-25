@@ -28,19 +28,7 @@ BSTVisualizer::BSTVisualizer()
 }
 
 void BSTVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_bst.isEmpty()) {
-            m_statusText = "Binary Search Tree is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "Tree has " << m_bst.size() << " node(s), Height: " << m_bst.height();
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void BSTVisualizer::renderVisualization() {
@@ -370,7 +358,7 @@ void BSTVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -378,7 +366,9 @@ void BSTVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -689,18 +679,15 @@ void BSTVisualizer::traverseLevelOrder() {
 }
 
 void BSTVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void BSTVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void BSTVisualizer::step() {
-    // TODO: Implement step functionality
-    m_statusText = "Step forward (not yet implemented)";
+    m_animator.finishCurrent();
 }
 
 void BSTVisualizer::reset() {
@@ -720,7 +707,6 @@ void BSTVisualizer::reset() {
     syncVisuals();
 
     m_statusText = "Tree reset";
-    m_isPaused = true;
 }
 
 void BSTVisualizer::setSpeed(float speed) {
@@ -737,7 +723,7 @@ bool BSTVisualizer::isAnimating() const {
 }
 
 bool BSTVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void BSTVisualizer::syncVisuals() {
