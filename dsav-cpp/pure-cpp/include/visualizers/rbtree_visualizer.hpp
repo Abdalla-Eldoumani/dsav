@@ -11,6 +11,8 @@
 #include "visualizer.hpp"
 #include "data_structures/red_black_tree.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
+#include "visualizers/tree_view.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -85,6 +87,18 @@ public:
     void initializeRandom(size_t count);
 
 private:
+    /** The arrangement the tree has now */
+    TreeShape currentShape() const;
+
+    /** Change the tree, then play every repair that took, with its reason */
+    void playChange(const std::function<void()>& change);
+
+    /** Show the tree as it is, with nothing left to play */
+    void showAtOnce(const std::string& status);
+
+    /** Queue a status for when the animations before it are done */
+    void say(const std::string& status);
+
     /**
      * @brief Sync visual nodes with current tree state
      */
@@ -162,6 +176,16 @@ private:
     std::vector<VisualRBTreeNode> m_visualNodes;      ///< Visual representation of nodes
     std::map<int, glm::vec2> m_nodePositions;         ///< Position map for nodes
     AnimationController m_animator;                   ///< Animation controller
+    Canvas m_canvas;                                  ///< Where the drawing sits in the window
+    TreeView m_view{m_animator};                      ///< The nodes and edges on screen
+
+    /** A repair the tree made: the reason, and the shape it started from */
+    struct Repair {
+        std::string reason;
+        TreeShape before;
+    };
+    std::vector<Repair> m_repairs;                    ///< Repairs of the last insert or delete
+    size_t m_told = 0;                                ///< How many of them the panel shows so far
 
     // UI state
     std::string m_statusText;                         ///< Current status message
