@@ -364,7 +364,7 @@ void SearchingVisualizer::updateColors() {
         // A step that didn't find it has already moved on to the next index
         int looked = m_linearSearcher->getCurrentIndex() - 1;
         for (int i = 0; i <= looked; ++i) {
-            paint(i, i == looked && m_isSearching ? colors::semantic::comparing : colors::semantic::textDim);
+            paint(i, i == looked && m_isSearching ? colors::semantic::comparing : colors::mocha::crust);
         }
         paint(m_linearSearcher->getResult(), colors::semantic::sorted);
     }
@@ -373,7 +373,7 @@ void SearchingVisualizer::updateColors() {
         // Everything outside the bounds is ruled out
         for (int i = 0; i < size; ++i) {
             if (i < m_binarySearcher->getLeftBound() || i > m_binarySearcher->getRightBound()) {
-                paint(i, colors::semantic::textDim);
+                paint(i, colors::mocha::crust);
             }
         }
         if (m_isSearching) {
