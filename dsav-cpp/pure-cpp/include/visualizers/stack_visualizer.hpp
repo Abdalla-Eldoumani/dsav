@@ -10,6 +10,7 @@
 #include "visualizer.hpp"
 #include "data_structures/stack.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -78,6 +79,7 @@ private:
     Stack<int, 16> m_stack;                    ///< Underlying stack data structure
     std::vector<VisualElement> m_elements;     ///< Visual representation of stack elements
     AnimationController m_animator;            ///< Animation controller
+    Canvas m_canvas;                           ///< Where the drawing sits in the window
 
     // UI state
     std::string m_statusText;                  ///< Current status message
