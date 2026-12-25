@@ -58,6 +58,7 @@ private:
     glm::vec2 m_pan{0.0f};
     float m_fit = 1.0f;             ///< Scale at which the drawing fits the area
     float m_zoom = 1.0f;
+    bool m_placed = false;          ///< False until the drawing has been placed once
 };
 
 } // namespace dsav
