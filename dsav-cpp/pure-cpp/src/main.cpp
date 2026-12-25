@@ -394,9 +394,12 @@ static void glfwFramebufferSizeCallback(GLFWwindow* window, int width, int heigh
 }
 
 static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
-    // ESC to close
+    // ESC to close, unless it is closing a menu or leaving a text field
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, true);
+        bool menuOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+        if (!menuOpen && !ImGui::GetIO().WantTextInput) {
+            glfwSetWindowShouldClose(window, true);
+        }
     }
 
     // F11 for fullscreen toggle
