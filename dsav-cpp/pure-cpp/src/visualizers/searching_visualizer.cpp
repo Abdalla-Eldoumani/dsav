@@ -62,6 +62,15 @@ void SearchingVisualizer::renderVisualization() {
 void SearchingVisualizer::renderControls() {
     ImGui::Begin("Searching###Controls");
 
+    // The colours belong to the last search, so a new question clears them
+    auto forgetSearch = [this]() {
+        m_linearSearcher.reset();
+        m_binarySearcher.reset();
+        m_isSearching = false;
+        m_isPaused = true;
+        syncVisuals();
+    };
+
     // Algorithm selection
     ImGui::Text("Algorithm:");
     static const char* algorithmNames[] = { "Linear Search", "Binary Search" };
@@ -87,7 +96,7 @@ void SearchingVisualizer::renderControls() {
 
     if (ImGui::Button("Sort Array (for Binary Search)", ImVec2(-1, 0))) {
         sortArray();
-        syncVisuals();
+        forgetSearch();
         m_statusText = "Array sorted for binary search";
     }
 
@@ -95,8 +104,10 @@ void SearchingVisualizer::renderControls() {
 
     // Target input
     ImGui::Text("Search Target:");
-    ImGui::InputInt("Target Value", &m_target);
-    m_target = std::clamp(m_target, 1, MAX_VALUE);
+    if (ImGui::InputInt("Target Value", &m_target)) {
+        m_target = std::clamp(m_target, 1, MAX_VALUE);
+        forgetSearch();
+    }
 
     ImGui::Separator();
 
