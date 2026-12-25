@@ -64,12 +64,13 @@ impl VisualizableArray {
     }
 
     pub fn get(&self, index: usize) -> Result<i32> {
-        self.elements.get(index).copied().ok_or_else(|| {
-            DsavError::IndexOutOfBounds {
+        self.elements
+            .get(index)
+            .copied()
+            .ok_or_else(|| DsavError::IndexOutOfBounds {
                 index,
                 size: self.elements.len(),
-            }
-        })
+            })
     }
 
     pub fn search(&self, value: i32) -> Option<usize> {
@@ -221,7 +222,10 @@ impl Visualizable for VisualizableArray {
                 let old_value = self.get(index)?;
 
                 steps.push(Step {
-                    description: format!("Updating index {} from {} to {}", index, old_value, value),
+                    description: format!(
+                        "Updating index {} from {} to {}",
+                        index, old_value, value
+                    ),
                     highlight_indices: vec![index],
                     active_indices: vec![],
                     metadata: serde_json::json!({
