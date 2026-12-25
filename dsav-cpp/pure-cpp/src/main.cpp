@@ -54,7 +54,6 @@ static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int actio
 // ===== Application State =====
 
 struct ApplicationState {
-    bool showDemoWindow = false;
     bool showSidebar = true;
     bool showVisualization = true;
 
@@ -215,6 +214,10 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) {
+            appState.currentVisualizer->reset();
+        }
+
         // Update visualizer
         if (appState.currentVisualizer) {
             appState.currentVisualizer->update(deltaTime);
@@ -252,7 +255,7 @@ int main(int argc, char** argv) {
         if (ImGui::BeginMenuBar()) {
             if (ImGui::BeginMenu("File")) {
                 if (ImGui::MenuItem("Reset", "Ctrl+R")) {
-                    appState.statusMessage = "Reset!";
+                    appState.currentVisualizer->reset();
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit", "ESC")) {
@@ -264,15 +267,6 @@ int main(int argc, char** argv) {
             if (ImGui::BeginMenu("View")) {
                 ImGui::MenuItem("Sidebar", nullptr, &appState.showSidebar);
                 ImGui::MenuItem("Visualization", nullptr, &appState.showVisualization);
-                ImGui::Separator();
-                ImGui::MenuItem("ImGui Demo", nullptr, &appState.showDemoWindow);
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Help")) {
-                if (ImGui::MenuItem("About")) {
-                    appState.statusMessage = "DSAV v1.0.0 - Educational Visualizer";
-                }
                 ImGui::EndMenu();
             }
 
@@ -321,12 +315,6 @@ int main(int argc, char** argv) {
         // Let the visualizer render its own control panel
         if (appState.currentVisualizer) {
             appState.currentVisualizer->renderControls();
-        }
-
-        // ===== ImGui Demo Window (for development) =====
-
-        if (appState.showDemoWindow) {
-            ImGui::ShowDemoWindow(&appState.showDemoWindow);
         }
 
         // ===== Rendering =====
