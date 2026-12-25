@@ -5,6 +5,7 @@
 
 #include "visualizers/searching_visualizer.hpp"
 #include "color_scheme.hpp"
+#include "ui_components.hpp"
 #include "animation.hpp"
 #include <algorithm>
 #include <random>
@@ -16,7 +17,7 @@ SearchingVisualizer::SearchingVisualizer() {
     // Initialize with a random array
     randomizeArray();
     syncVisuals();
-    m_statusText = "Ready to search. Set target value and click 'Start Search'.";
+    m_statusText = "Pick a value to look for and press Play.";
 }
 
 void SearchingVisualizer::update(float deltaTime) {
@@ -38,115 +39,28 @@ void SearchingVisualizer::update(float deltaTime) {
 }
 
 void SearchingVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    const glm::vec2 box(ELEMENT_WIDTH, ELEMENT_HEIGHT);
+    m_canvas.begin(calculatePosition(0), calculatePosition(m_elements.size() - 1) + box + glm::vec2(0.0f, 20.0f));
 
-    // Ensure minimum canvas size
-    if (canvasSize.x < 50.0f) canvasSize.x = 900.0f;
-    if (canvasSize.y < 50.0f) canvasSize.y = 600.0f;
-
-    // Draw canvas background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::base))
-    );
-
-    // Draw elements as rectangles
     for (size_t i = 0; i < m_elements.size(); ++i) {
-        const auto& elem = m_elements[i];
-
-        ImVec2 topLeft = ImVec2(
-            canvasPos.x + elem.position.x,
-            canvasPos.y + elem.position.y
-        );
-        ImVec2 bottomRight = ImVec2(
-            topLeft.x + ELEMENT_WIDTH,
-            topLeft.y + ELEMENT_HEIGHT
-        );
-
-        // Draw filled rectangle
-        drawList->AddRectFilled(
-            topLeft,
-            bottomRight,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(elem.color)),
-            4.0f
-        );
-
-        // Draw border
-        drawList->AddRect(
-            topLeft,
-            bottomRight,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(elem.borderColor)),
-            4.0f,
-            0,
-            2.0f
-        );
-
-        // Draw value label centered
-        ImVec2 labelPos = ImVec2(
-            topLeft.x + (ELEMENT_WIDTH - ImGui::CalcTextSize(elem.label.c_str()).x) / 2.0f,
-            topLeft.y + (ELEMENT_HEIGHT - ImGui::CalcTextSize(elem.label.c_str()).y) / 2.0f
-        );
-        drawList->AddText(
-            labelPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textPrimary)),
-            elem.label.c_str()
-        );
-
-        // Draw index label below
-        std::string indexLabel = "[" + std::to_string(i) + "]";
-        ImVec2 indexPos = ImVec2(
-            topLeft.x + (ELEMENT_WIDTH - ImGui::CalcTextSize(indexLabel.c_str()).x) / 2.0f,
-            bottomRight.y + 5.0f
-        );
-        drawList->AddText(
-            indexPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textSecondary)),
-            indexLabel.c_str()
-        );
+        VisualElement cell;
+        cell.position = m_elements[i].position;
+        cell.size = box;
+        cell.color = m_elements[i].color;
+        cell.borderColor = colors::semantic::elementBorder;
+        cell.label = m_elements[i].label;
+        cell.sublabel = std::to_string(i);
+        m_canvas.draw(cell);
     }
 
-    // Draw algorithm info and target
-    std::string algoName;
-    switch (m_currentAlgorithm) {
-        case Algorithm::LinearSearch: algoName = "Linear Search"; break;
-        case Algorithm::BinarySearch: algoName = "Binary Search"; break;
-    }
-
-    std::string targetInfo = algoName + " | Target: " + std::to_string(m_target);
-    ImVec2 infoPos = ImVec2(canvasPos.x + 10.0f, canvasPos.y + 10.0f);
-    drawList->AddText(
-        infoPos,
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::active)),
-        targetInfo.c_str()
-    );
-
-    // Draw bounds for binary search
-    if (m_currentAlgorithm == Algorithm::BinarySearch && m_binarySearcher) {
-        int left = m_binarySearcher->getLeftBound();
-        int right = m_binarySearcher->getRightBound();
-
-        if (left >= 0 && right >= 0 && left < static_cast<int>(m_elements.size()) &&
-            right < static_cast<int>(m_elements.size())) {
-
-            std::string boundsInfo = "Bounds: [" + std::to_string(left) + ", " + std::to_string(right) + "]";
-            ImVec2 boundsPos = ImVec2(canvasPos.x + 10.0f, canvasPos.y + 30.0f);
-            drawList->AddText(
-                boundsPos,
-                ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::yellow)),
-                boundsInfo.c_str()
-            );
-        }
-    }
-
-    // Reserve space for the canvas
-    ImGui::Dummy(canvasSize);
+    std::string caption = m_currentAlgorithm == Algorithm::LinearSearch ? "Linear search" : "Binary search";
+    caption += " for " + std::to_string(m_target);
+    m_canvas.caption(caption.c_str());
+    m_canvas.help();
 }
 
 void SearchingVisualizer::renderControls() {
-    ImGui::Begin("Search Controls");
+    ImGui::Begin("Searching###Controls");
 
     // Algorithm selection
     ImGui::Text("Algorithm:");
@@ -186,47 +100,19 @@ void SearchingVisualizer::renderControls() {
 
     ImGui::Separator();
 
-    // Playback controls
-    ImGui::Text("Playback:");
+    ui::PlaybackControls(
+        m_isPaused,
+        [this]() { play(); },
+        [this]() { pause(); },
+        [this]() { step(); },
+        [this]() { reset(); }
+    );
 
-    ImGui::BeginGroup();
-    if (ImGui::Button("⏮ Reset")) {
-        reset();
-    }
-    ImGui::SameLine();
-
-    if (m_isPaused) {
-        if (ImGui::Button("▶ Play")) {
-            play();
-        }
-    } else {
-        if (ImGui::Button("⏸ Pause")) {
-            pause();
-        }
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("⏩ Step")) {
-        step();
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("Start Search")) {
-        startSearch();
-    }
-    ImGui::EndGroup();
-
-    ImGui::Separator();
-
-    // Speed control
-    ImGui::Text("Speed:");
-    if (ImGui::SliderFloat("##Speed", &m_speed, 0.1f, 5.0f, "%.1fx")) {
+    ImGui::Spacing();
+    if (ui::SpeedSlider(m_speed)) {
         setSpeed(m_speed);
     }
-
-    if (ImGui::SliderInt("Step Delay (ms)", &m_stepDelay, 10, 2000)) {
-        // Delay updated
-    }
+    ImGui::SliderInt("Step Delay (ms)", &m_stepDelay, 10, 2000);
 
     ImGui::Separator();
 
@@ -279,7 +165,7 @@ void SearchingVisualizer::reset() {
     // Regenerate random array
     randomizeArray();
 
-    m_statusText = "Reset complete. Ready to search.";
+    m_statusText = "A new array. Press Play to search it.";
 }
 
 void SearchingVisualizer::setSpeed(float speed) {
@@ -380,9 +266,7 @@ void SearchingVisualizer::syncVisuals() {
 }
 
 glm::vec2 SearchingVisualizer::calculatePosition(size_t index) const {
-    float x = START_X + index * (ELEMENT_WIDTH + ELEMENT_SPACING);
-    float y = START_Y;
-    return glm::vec2(x, y);
+    return glm::vec2(index * (ELEMENT_WIDTH + ELEMENT_SPACING), 0.0f);
 }
 
 void SearchingVisualizer::executeStep() {
