@@ -6,6 +6,8 @@
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <imgui.h>
+#include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 namespace dsav {
@@ -35,29 +37,16 @@ void renderElement(ImDrawList* drawList, const VisualElement& elem, const ImVec2
         drawList->AddRect(min, max, borderCol, elem.cornerRadius, 0, elem.borderWidth);
     }
 
-    // Draw main label (centered)
-    if (!elem.label.empty()) {
-        ImVec2 textSize = ImGui::CalcTextSize(elem.label.c_str());
-        ImVec2 textPos = ImVec2(
-            min.x + (max.x - min.x - textSize.x) * 0.5f,
-            min.y + (max.y - min.y - textSize.y) * 0.5f
-        );
-        drawList->AddText(textPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::textOn(elem.color))),
-            elem.label.c_str());
-    }
-
-    // Draw sublabel below the element
-    if (!elem.sublabel.empty()) {
-        ImVec2 subSize = ImGui::CalcTextSize(elem.sublabel.c_str());
-        ImVec2 subPos = ImVec2(
-            min.x + (max.x - min.x - subSize.x) * 0.5f,
-            max.y + 4.0f  // Slightly below the element
-        );
-        drawList->AddText(subPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textSecondary)),
-            elem.sublabel.c_str());
-    }
+    // Text grows and shrinks with the box, within what can still be read
+    ImFont* font = ImGui::GetFont();
+    float fontSize = std::clamp((max.y - min.y) * 0.3f, ImGui::GetFontSize() * 0.8f, ImGui::GetFontSize() * 2.5f);
+    auto write = [&](const std::string& text, bool below, const glm::vec4& color) {
+        ImVec2 size = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
+        ImVec2 pos((min.x + max.x - size.x) * 0.5f, below ? max.y + 4.0f : (min.y + max.y - size.y) * 0.5f);
+        drawList->AddText(font, fontSize, pos, ImGui::ColorConvertFloat4ToU32(colors::toImGui(color)), text.c_str());
+    };
+    if (!elem.label.empty()) write(elem.label, false, colors::textOn(elem.color));
+    if (!elem.sublabel.empty()) write(elem.sublabel, true, colors::semantic::textSecondary);
 
     // Optional: Draw highlight glow effect
     if (elem.isHighlighted) {
@@ -69,6 +58,16 @@ void renderElement(ImDrawList* drawList, const VisualElement& elem, const ImVec2
         );
         drawList->AddRect(glowMin, glowMax, glowColor, glowRadius, 0, 2.0f);
     }
+}
+
+VisualElement emptySlot(const glm::vec2& position, const glm::vec2& size) {
+    VisualElement slot;
+    slot.position = position;
+    slot.size = size;
+    slot.color = colors::withAlpha(colors::mocha::surface1, 0.3f);
+    slot.borderColor = colors::withAlpha(colors::mocha::overlay0, 0.5f);
+    slot.borderWidth = 1.0f;
+    return slot;
 }
 
 void renderLine(ImDrawList* drawList, const glm::vec2& start, const glm::vec2& end,
