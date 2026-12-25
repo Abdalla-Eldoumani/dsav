@@ -6,19 +6,12 @@
 #include "visualizers/array_visualizer.hpp"
 #include "ui_components.hpp"
 #include <sstream>
-#include <iomanip>
 #include <random>
-#include <ctime>
 
 namespace dsav {
 
-ArrayVisualizer::ArrayVisualizer()
-    : m_statusText("Array is empty") {
-    // Initialize with a few elements for demonstration
-    m_array.pushBack(10);
-    m_array.pushBack(20);
-    m_array.pushBack(30);
-    syncVisuals();
+ArrayVisualizer::ArrayVisualizer() {
+    reset();
 }
 
 void ArrayVisualizer::update(float deltaTime) {
@@ -26,196 +19,19 @@ void ArrayVisualizer::update(float deltaTime) {
 }
 
 void ArrayVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    size_t last = m_elements.empty() ? 0 : m_elements.size() - 1;
+    m_canvas.begin(calculatePosition(0), calculatePosition(last) + glm::vec2(ELEMENT_WIDTH, ELEMENT_HEIGHT + 20.0f));
 
-    // Draw background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::mantle))
-    );
-
-    // Calculate total width with zoom applied
-    float scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    float scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    float scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    float totalWidth = 0.0f;
-    if (!m_elements.empty()) {
-        totalWidth = m_elements.size() * scaledElementWidth +
-                     (m_elements.size() - 1) * scaledSpacing;
+    for (const auto& elem : m_elements) {
+        m_canvas.draw(elem);
     }
 
-    // Calculate horizontal offset for centering
-    float horizontalOffset = (canvasSize.x - totalWidth) / 2.0f;
-    if (horizontalOffset < 20.0f) {
-        horizontalOffset = 20.0f;
-    }
-
-    // Apply camera offset
-    horizontalOffset += m_cameraOffsetX;
-
-    // Calculate interaction hitbox (smaller, only where elements are)
-    float hitboxPadding = 40.0f;
-    ImVec2 hitboxPos = ImVec2(
-        canvasPos.x + std::max(20.0f, horizontalOffset - hitboxPadding),
-        canvasPos.y + START_Y - hitboxPadding
-    );
-    ImVec2 hitboxSize = ImVec2(
-        std::min(canvasSize.x - 40.0f, totalWidth + hitboxPadding * 2),
-        scaledElementHeight + 80.0f + hitboxPadding * 2 // Include space for index labels
-    );
-
-    // Make sure hitbox stays within canvas
-    if (hitboxPos.x < canvasPos.x + 20.0f) {
-        hitboxSize.x -= (canvasPos.x + 20.0f - hitboxPos.x);
-        hitboxPos.x = canvasPos.x + 20.0f;
-    }
-    if (hitboxPos.x + hitboxSize.x > canvasPos.x + canvasSize.x - 20.0f) {
-        hitboxSize.x = canvasPos.x + canvasSize.x - 20.0f - hitboxPos.x;
-    }
-
-    // Set cursor position for the hitbox
-    ImGui::SetCursorScreenPos(hitboxPos);
-    ImGui::InvisibleButton("array_canvas", hitboxSize);
-    bool isHovered = ImGui::IsItemHovered();
-    bool isActive = ImGui::IsItemActive();
-
-    // Handle mouse drag for panning
-    if (isActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-        if (!m_isDragging) {
-            m_isDragging = true;
-            m_lastMousePos = ImGui::GetMousePos();
-        } else {
-            ImVec2 currentMousePos = ImGui::GetMousePos();
-            float deltaX = currentMousePos.x - m_lastMousePos.x;
-            m_cameraOffsetX += deltaX;
-            m_lastMousePos = currentMousePos;
-        }
-    } else {
-        m_isDragging = false;
-    }
-
-    // Handle mouse wheel
-    if (isHovered) {
-        float wheel = ImGui::GetIO().MouseWheel;
-        if (wheel != 0.0f) {
-            // Check if Ctrl is held for zoom
-            if (ImGui::GetIO().KeyCtrl) {
-                // Zoom in/out
-                float oldZoom = m_zoomLevel;
-                float zoomDelta = wheel * 0.1f; // Zoom speed
-                m_zoomLevel += zoomDelta;
-
-                // Clamp zoom level
-                if (m_zoomLevel < 0.3f) m_zoomLevel = 0.3f;
-                if (m_zoomLevel > 3.0f) m_zoomLevel = 3.0f;
-
-                // Adjust camera offset to zoom toward mouse position
-                ImVec2 mousePos = ImGui::GetMousePos();
-                float mouseRelativeX = mousePos.x - canvasPos.x - horizontalOffset;
-                float zoomRatio = m_zoomLevel / oldZoom;
-
-                // Adjust offset so zoom focuses on mouse position
-                m_cameraOffsetX = m_cameraOffsetX * zoomRatio + mouseRelativeX * (1.0f - zoomRatio);
-            } else {
-                // Regular horizontal scrolling
-                m_cameraOffsetX += wheel * 50.0f; // Scroll speed multiplier
-            }
-        }
-    }
-
-    // Recalculate with potentially updated zoom
-    scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    totalWidth = 0.0f;
-    if (!m_elements.empty()) {
-        totalWidth = m_elements.size() * scaledElementWidth +
-                     (m_elements.size() - 1) * scaledSpacing;
-    }
-
-    horizontalOffset = (canvasSize.x - totalWidth) / 2.0f;
-    if (horizontalOffset < 20.0f) {
-        horizontalOffset = 20.0f;
-    }
-    horizontalOffset += m_cameraOffsetX;
-
-    // Clamp camera offset to prevent scrolling too far
-    float maxOffset = 0.0f;
-    float minOffset = canvasSize.x - totalWidth - 40.0f;
-    if (minOffset > maxOffset) minOffset = maxOffset;
-
-    if (m_cameraOffsetX > (maxOffset - ((canvasSize.x - totalWidth) / 2.0f) + 20.0f)) {
-        m_cameraOffsetX = maxOffset - ((canvasSize.x - totalWidth) / 2.0f) + 20.0f;
-        horizontalOffset = maxOffset + 20.0f;
-    }
-    if (horizontalOffset < minOffset) {
-        m_cameraOffsetX = minOffset - ((canvasSize.x - totalWidth) / 2.0f);
-        horizontalOffset = minOffset;
-    }
-
-    // Draw array elements with zoom applied
-    for (size_t i = 0; i < m_elements.size(); ++i) {
-        VisualElement renderElem = m_elements[i];
-
-        // Apply zoom to position and size
-        float scaledX = m_elements[i].position.x * m_zoomLevel;
-        renderElem.position.x = canvasPos.x + horizontalOffset + scaledX;
-        renderElem.position.y = canvasPos.y + START_Y;
-        renderElem.size = glm::vec2(scaledElementWidth, scaledElementHeight);
-
-        renderElement(drawList, renderElem);
-
-        // Draw index below element
-        std::string indexLabel = "[" + std::to_string(i) + "]";
-        ImVec2 indexSize = ImGui::CalcTextSize(indexLabel.c_str());
-        ImVec2 indexPos = ImVec2(
-            renderElem.position.x + (scaledElementWidth - indexSize.x) / 2.0f,
-            renderElem.position.y + scaledElementHeight + 5.0f
-        );
-        drawList->AddText(
-            indexPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-            indexLabel.c_str()
-        );
-    }
-
-    // Draw info text
-    if (m_array.isEmpty()) {
-        ImVec2 textPos = ImVec2(
-            canvasPos.x + canvasSize.x / 2.0f - 100.0f,
-            canvasPos.y + canvasSize.y / 2.0f
-        );
-        drawList->AddText(
-            textPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-            "Array is empty. Use Insert to add elements."
-        );
-    } else {
-        // Show interaction hints
-        std::string hintText = "Drag to pan | Scroll to move | Ctrl+Scroll to zoom";
-        if (m_zoomLevel != 1.0f) {
-            hintText += " (Zoom: " + std::to_string(static_cast<int>(m_zoomLevel * 100)) + "%)";
-        }
-        ImVec2 hintSize = ImGui::CalcTextSize(hintText.c_str());
-        ImVec2 hintPos = ImVec2(
-            canvasPos.x + canvasSize.x - hintSize.x - 10.0f,
-            canvasPos.y + 10.0f
-        );
-        drawList->AddText(
-            hintPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay0)),
-            hintText.c_str()
-        );
-    }
+    m_canvas.caption(m_array.isEmpty() ? "The array is empty. Insert a value to start." : "");
+    m_canvas.help();
 }
 
 void ArrayVisualizer::renderControls() {
-    ImGui::Begin("Array Controls");
+    ImGui::Begin("Array###Controls");
 
     // Status
     ui::StatusText(m_statusText.c_str(), "info");
@@ -580,7 +396,8 @@ void ArrayVisualizer::initializeRandomArray(size_t count) {
         auto& elem = m_elements[i];
 
         // Start with transparent/invisible color, fade in
-        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.2f);
+        elem.color = colors::semantic::highlight;
+        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.1f);
         if (i == m_elements.size() - 1) {
             fadeIn.onComplete = [this, count]() {
                 std::ostringstream oss;
@@ -591,9 +408,7 @@ void ArrayVisualizer::initializeRandomArray(size_t count) {
         m_animator.enqueue(fadeIn);
     }
 
-    // Reset camera position and zoom
-    m_cameraOffsetX = 0.0f;
-    m_zoomLevel = 1.0f;
+    m_canvas.resetView();
 }
 
 void ArrayVisualizer::play() {
@@ -609,17 +424,14 @@ void ArrayVisualizer::step() {
 }
 
 void ArrayVisualizer::reset() {
-    m_array.clear();
-    m_elements.clear();
     m_animator.clear();
-
-    // Add initial elements
-    m_array.pushBack(10);
-    m_array.pushBack(20);
-    m_array.pushBack(30);
+    m_array.clear();
+    for (int value : {10, 20, 30}) {
+        m_array.pushBack(value);
+    }
     syncVisuals();
-
-    m_statusText = "Array reset";
+    m_canvas.resetView();
+    m_statusText = "Three values to start with";
 }
 
 void ArrayVisualizer::setSpeed(float speed) {
@@ -649,17 +461,14 @@ void ArrayVisualizer::syncVisuals() {
         elem.color = colors::semantic::elementBase;
         elem.borderColor = colors::semantic::elementBorder;
         elem.label = std::to_string(m_array[i]);
-        elem.sublabel = "";
+        elem.sublabel = "[" + std::to_string(i) + "]";
 
         m_elements.push_back(elem);
     }
 }
 
 glm::vec2 ArrayVisualizer::calculatePosition(size_t index) const {
-    // Elements arranged horizontally
-    float x = START_X + index * (ELEMENT_WIDTH + ELEMENT_SPACING);
-    float y = START_Y;
-    return glm::vec2(x, y);
+    return glm::vec2(index * (ELEMENT_WIDTH + ELEMENT_SPACING), 0.0f);
 }
 
 } // namespace dsav
