@@ -60,6 +60,21 @@ void Canvas::draw(VisualElement box) const {
     renderElement(ImGui::GetWindowDrawList(), box);
 }
 
+void Canvas::circle(const glm::vec2& centre, float radius, const glm::vec4& fill, const glm::vec4& border,
+                    const char* label) const {
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    glm::vec2 at = toScreen(centre);
+    drawList->AddCircleFilled(ImVec2(at.x, at.y), radius * scale(),
+                              ImGui::ColorConvertFloat4ToU32(colors::toImGui(fill)));
+    drawList->AddCircle(ImVec2(at.x, at.y), radius * scale(),
+                        ImGui::ColorConvertFloat4ToU32(colors::toImGui(border)), 0, 2.0f);
+    write(centre, label, colors::textOn(fill));
+}
+
+void Canvas::line(const glm::vec2& from, const glm::vec2& to) const {
+    renderLine(ImGui::GetWindowDrawList(), toScreen(from), toScreen(to), colors::semantic::edgeDefault, 2.0f);
+}
+
 void Canvas::write(const glm::vec2& centre, const char* text, const glm::vec4& color) const {
     float size = ImGui::GetFontSize() * std::clamp(scale(), 0.8f, 2.5f);
     ImVec2 extent = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
