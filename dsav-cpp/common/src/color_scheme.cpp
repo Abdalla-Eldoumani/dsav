@@ -56,8 +56,9 @@ void applyImGuiTheme() {
 
     // Checkmark and sliders
     colors[ImGuiCol_CheckMark]          = toImGui(mocha::blue);
-    colors[ImGuiCol_SliderGrab]         = toImGui(mocha::blue);
-    colors[ImGuiCol_SliderGrabActive]   = toImGui(mocha::sky);
+    colors[ImGuiCol_SliderGrab]         = toImGui(mocha::surface2);     // the value is written over it
+    colors[ImGuiCol_SliderGrabActive]   = toImGui(mocha::overlay0);
+    colors[ImGuiCol_PlotHistogram]      = toImGui(mocha::surface2);
 
     // Buttons
     colors[ImGuiCol_Button]             = toImGui(mocha::surface1);
@@ -114,6 +115,8 @@ void applyImGuiTheme() {
     colors[ImGuiCol_ModalWindowDimBg]   = toImGui(withAlpha(mocha::crust, 0.73f));
 
     // ===== Style Settings =====
+
+    style.FontSizeBase                  = 16.0f;
 
     // Window
     style.WindowPadding                 = ImVec2(12.0f, 12.0f);
