@@ -45,6 +45,11 @@ struct VisualElement {
 void renderElement(ImDrawList* drawList, const VisualElement& elem, const ImVec2& offset = ImVec2(0, 0));
 
 /**
+ * @brief The faint box that marks room for a value
+ */
+VisualElement emptySlot(const glm::vec2& position, const glm::vec2& size);
+
+/**
  * @brief Render a line/edge connecting two points
  *
  * @param drawList ImGui draw list to render into
