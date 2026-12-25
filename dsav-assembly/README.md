@@ -54,19 +54,21 @@ you just watched costs in the best, average, and worst case, and in memory.
 
 ## Building
 
-Needs Linux, gcc targeting AArch64, and m4.
+It needs Linux, `make`, `m4` and `gcc`. On anything but an ARM64 machine it
+also needs the ARM64 cross-compiler and qemu, and the Makefile picks them up by
+itself:
+
+    sudo apt install gcc-aarch64-linux-gnu qemu-user m4 make
 
     make          # build
-    make run      # build and run
+    make run      # build and start it
+    make test     # build the tree test and run it
     make clean
 
-The Makefile's `CC` points at a local wrapper; on a stock toolchain override
-it, e.g. `make CC=gcc` on an ARM64 machine. On x86, cross-compile and run
-under qemu:
-
-    for f in *.asm; do m4 "$f" > "${f%.asm}.s"; done
-    aarch64-linux-gnu-gcc -static *.s -o dsav
-    qemu-aarch64 ./dsav
+`make test` puts 180,000 random inserts and deletes through the binary search
+tree and the red-black tree. After each one a C program checks the order of the
+keys, the colours, the black height, the parent links and the node count. The
+test is `test/trees.c`.
 
 ## Layout
 
@@ -88,6 +90,7 @@ under qemu:
     sort_viz.asm
     search_viz.asm
     recursion_viz.asm
+    test/trees.c          the tree test
 
 Each .asm file is preprocessed with m4 (register aliases like fp and lr are
 m4 defines), assembled with gcc, and linked against libc. Registers follow
