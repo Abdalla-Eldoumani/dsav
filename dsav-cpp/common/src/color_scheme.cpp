@@ -9,6 +9,11 @@
 
 namespace dsav::colors {
 
+const glm::vec4& textOn(const glm::vec4& fill) {
+    float brightness = glm::dot(glm::vec3(fill), glm::vec3(0.299f, 0.587f, 0.114f));
+    return brightness > 0.5f ? mocha::crust : mocha::text;
+}
+
 ImVec4 toImGui(const glm::vec4& c) {
     return ImVec4(c.r, c.g, c.b, c.a);
 }
