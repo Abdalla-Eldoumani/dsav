@@ -79,7 +79,9 @@ impl ApplicationHandler for DsavApplication {
         let gl_display = gl_config.display();
 
         let context_attributes = ContextAttributesBuilder::new()
-            .with_context_api(ContextApi::OpenGl(Some(glutin::context::Version::new(3, 3))))
+            .with_context_api(ContextApi::OpenGl(Some(glutin::context::Version::new(
+                3, 3,
+            ))))
             .build(Some(
                 window
                     .window_handle()
@@ -135,7 +137,12 @@ impl ApplicationHandler for DsavApplication {
         self.egui_glow = Some(egui_glow);
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _window_id: WindowId, event: WindowEvent) {
+    fn window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        _window_id: WindowId,
+        event: WindowEvent,
+    ) {
         let window = match &self.window {
             Some(w) => w,
             None => return,
