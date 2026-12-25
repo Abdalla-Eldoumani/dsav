@@ -78,15 +78,11 @@ private:
     // UI state
     std::string m_statusText;                  ///< Current status message
     int m_inputValue = 0;                      ///< Value to push (from UI input)
-    bool m_isPaused = true;                    ///< Pause state
-    float m_speed = 1.0f;                      ///< Animation speed multiplier
 
     // Visual constants
     static constexpr float ELEMENT_WIDTH = 120.0f;
     static constexpr float ELEMENT_HEIGHT = 60.0f;
     static constexpr float ELEMENT_SPACING = 10.0f;
-    static constexpr float START_X = 100.0f;
-    static constexpr float START_Y = 500.0f;  // Bottom of visualization area
 };
 
 } // namespace dsav
