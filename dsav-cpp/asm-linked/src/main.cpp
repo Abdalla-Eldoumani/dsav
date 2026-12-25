@@ -245,33 +245,6 @@ int main(int argc, char** argv) {
             ImGui::TextColored(dsav::colors::toImGui(dsav::colors::mocha::green), "ARMv8 Backend");
             ImGui::Separator();
 
-            // Data Structures Section
-            if (ImGui::CollapsingHeader("Data Structures (ASM)", ImGuiTreeNodeFlags_DefaultOpen)) {
-                // Stack button
-                bool isStackActive = appState.currentVisualizer &&
-                                     appState.currentVisualizer->getName() == "Stack (ASM)";
-                if (isStackActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Stack", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::AsmStackVisualizer>();
-                    appState.statusMessage = "Stack (Assembly) selected";
-                }
-                if (isStackActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // TODO: Add more visualizers
-                ImGui::BeginDisabled();
-                ImGui::Button("Queue (Coming Soon)", ImVec2(-1, 0));
-                ImGui::Button("Linked List (Coming Soon)", ImVec2(-1, 0));
-                ImGui::Button("BST (Coming Soon)", ImVec2(-1, 0));
-                ImGui::EndDisabled();
-            }
-
-            ImGui::Separator();
-
             // Visualizer Controls
             if (appState.currentVisualizer) {
                 appState.currentVisualizer->renderControls();
