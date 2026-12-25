@@ -151,14 +151,6 @@ void AnimationController::finishCurrent() {
     m_queue.pop();
 }
 
-void AnimationController::stepForward(float stepSize) {
-    // Temporarily unpause, advance by stepSize, then pause again
-    bool wasPaused = m_paused;
-    m_paused = false;
-    update(stepSize);
-    m_paused = true;
-}
-
 // ===== Helper Animation Creators =====
 
 // The start is read on the first frame, so a queued animation carries on from
