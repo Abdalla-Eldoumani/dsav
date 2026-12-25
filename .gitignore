@@ -12,7 +12,6 @@ dsav-assembly/test/trees
 
 # Rust build artifacts
 target/
-Cargo.lock
 
 # Build directories
 build/
