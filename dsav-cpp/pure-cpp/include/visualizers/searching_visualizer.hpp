@@ -123,8 +123,6 @@ private:
     static constexpr float ELEMENT_WIDTH = 60.0f;
     static constexpr float ELEMENT_HEIGHT = 60.0f;
     static constexpr float ELEMENT_SPACING = 10.0f;
-    static constexpr float START_X = 50.0f;
-    static constexpr float START_Y = 300.0f;
     static constexpr int MAX_ARRAY_SIZE = 15;
     static constexpr int MAX_VALUE = 100;
 };
