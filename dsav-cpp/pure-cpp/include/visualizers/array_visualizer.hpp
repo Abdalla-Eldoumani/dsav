@@ -16,7 +16,6 @@
 #include "color_scheme.hpp"
 #include <vector>
 #include <string>
-#include <imgui.h>
 
 namespace dsav {
 
@@ -83,15 +82,8 @@ private:
     std::string m_statusText;                  ///< Current status message
     int m_inputValue = 0;                      ///< Value for insert/update/search
     int m_inputIndex = 0;                      ///< Index for insert/delete/access/update
-    bool m_isPaused = true;                    ///< Pause state
     float m_speed = 1.0f;                      ///< Animation speed multiplier
     int m_initCount = 20;                      ///< Number of elements for random initialization
-
-    // Camera/viewport control for scrolling/panning
-    float m_cameraOffsetX = 0.0f;              ///< Horizontal camera offset for panning
-    float m_zoomLevel = 1.0f;                  ///< Zoom level (1.0 = normal, >1 = zoomed in, <1 = zoomed out)
-    bool m_isDragging = false;                 ///< Mouse drag state for panning
-    ImVec2 m_lastMousePos;                     ///< Last mouse position for drag delta
 
     // Operation mode
     enum class OperationMode {
@@ -108,8 +100,6 @@ private:
     static constexpr float ELEMENT_WIDTH = 80.0f;
     static constexpr float ELEMENT_HEIGHT = 60.0f;
     static constexpr float ELEMENT_SPACING = 10.0f;
-    static constexpr float START_X = 100.0f;
-    static constexpr float START_Y = 150.0f;
 };
 
 } // namespace dsav
