@@ -185,27 +185,32 @@ void AnimationController::stepForward(float stepSize) {
 
 // ===== Helper Animation Creators =====
 
-Animation createMoveAnimation(glm::vec2& pos, const glm::vec2& target, float duration) {
-    glm::vec2 start = pos;
+// The start is read on the first frame, so a queued animation carries on from
+// wherever the one before it stopped
+template <typename Value>
+static std::function<void(float)> moveTo(Value& value, const Value& target) {
+    return [&value, target, start = value, begun = false](float t) mutable {
+        if (!begun) {
+            start = value;
+            begun = true;
+        }
+        value = start + (target - start) * t;
+    };
+}
 
+Animation createMoveAnimation(glm::vec2& pos, const glm::vec2& target, float duration) {
     Animation anim;
     anim.duration = duration;
-    anim.updateFn = [&pos, start, target](float t) {
-        pos = start + (target - start) * t;
-    };
+    anim.updateFn = moveTo(pos, target);
     anim.easingFn = easing::easeInOut;
 
     return anim;
 }
 
 Animation createColorAnimation(glm::vec4& color, const glm::vec4& target, float duration) {
-    glm::vec4 start = color;
-
     Animation anim;
     anim.duration = duration;
-    anim.updateFn = [&color, start, target](float t) {
-        color = colors::lerp(start, target, t);
-    };
+    anim.updateFn = moveTo(color, target);
     anim.easingFn = easing::linear;  // Color transitions usually look better linear
 
     return anim;
