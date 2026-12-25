@@ -23,19 +23,7 @@ LinkedListVisualizer::LinkedListVisualizer()
 }
 
 void LinkedListVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_list.isEmpty()) {
-            m_statusText = "Linked list is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "List has " << m_list.size() << " node(s)";
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void LinkedListVisualizer::renderVisualization() {
@@ -410,7 +398,7 @@ void LinkedListVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -418,7 +406,9 @@ void LinkedListVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -776,18 +766,15 @@ void LinkedListVisualizer::initializeRandom(size_t count) {
 }
 
 void LinkedListVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void LinkedListVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void LinkedListVisualizer::step() {
-    // TODO: Implement step functionality
-    m_statusText = "Step forward (not yet implemented)";
+    m_animator.finishCurrent();
 }
 
 void LinkedListVisualizer::reset() {
@@ -802,7 +789,6 @@ void LinkedListVisualizer::reset() {
     syncVisuals();
 
     m_statusText = "List reset";
-    m_isPaused = true;
 }
 
 void LinkedListVisualizer::setSpeed(float speed) {
@@ -819,7 +805,7 @@ bool LinkedListVisualizer::isAnimating() const {
 }
 
 bool LinkedListVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void LinkedListVisualizer::syncVisuals() {
