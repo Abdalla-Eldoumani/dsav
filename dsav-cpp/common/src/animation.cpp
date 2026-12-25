@@ -110,68 +110,37 @@ void AnimationController::enqueue(Animation anim) {
 }
 
 void AnimationController::enqueueParallel(std::vector<Animation> anims) {
-    // If there's a parallel group running, we need to wait for it to finish
-    // For now, we'll add a dummy animation to the queue to separate groups
-    if (!m_queue.empty() || !m_parallelGroup.empty()) {
-        // Add a marker to indicate end of previous animations
-        // We'll handle this by just pushing all animations
+    Animation group;
+    group.duration = 0.0f;
+    for (const auto& anim : anims) {
+        group.duration = std::max(group.duration, anim.duration);
     }
 
-    // Add all parallel animations to the queue wrapped in a special way
-    // For simplicity, we'll just add them sequentially for now
-    // A more sophisticated implementation would track them separately
-    for (auto& anim : anims) {
-        m_queue.push(std::move(anim));
-    }
+    // Each animation keeps its own easing, so the group's clock has to run evenly
+    group.easingFn = easing::linear;
+    group.updateFn = [anims, length = group.duration](float t) mutable {
+        for (auto& anim : anims) {
+            anim.update(t < 1.0f ? t * length - anim.elapsed : anim.duration);
+        }
+    };
+    m_queue.push(std::move(group));
 }
 
 void AnimationController::update(float deltaTime) {
-    if (m_paused) return;
+    if (m_paused || m_queue.empty()) return;
 
-    // Apply speed multiplier
-    float adjustedDelta = deltaTime * m_speed;
-
-    // Process parallel group if active
-    if (!m_parallelGroup.empty()) {
-        // Update all animations in parallel
-        for (auto& anim : m_parallelGroup) {
-            anim.update(adjustedDelta);
-        }
-
-        // Remove completed animations
-        m_parallelGroup.erase(
-            std::remove_if(m_parallelGroup.begin(), m_parallelGroup.end(),
-                [](const Animation& anim) { return anim.isComplete(); }),
-            m_parallelGroup.end()
-        );
-
-        // If parallel group is done, we can start next animation
-        return;
-    }
-
-    // Process sequential queue
-    if (!m_queue.empty()) {
-        Animation& current = m_queue.front();
-        current.update(adjustedDelta);
-
-        if (current.isComplete()) {
-            m_queue.pop();
-        }
+    m_queue.front().update(deltaTime * m_speed);
+    if (m_queue.front().isComplete()) {
+        m_queue.pop();
     }
 }
 
 void AnimationController::clear() {
-    // Clear queue
-    while (!m_queue.empty()) {
-        m_queue.pop();
-    }
-
-    // Clear parallel group
-    m_parallelGroup.clear();
+    m_queue = {};
 }
 
 bool AnimationController::hasAnimations() const {
-    return !m_queue.empty() || !m_parallelGroup.empty();
+    return !m_queue.empty();
 }
 
 void AnimationController::stepForward(float stepSize) {
