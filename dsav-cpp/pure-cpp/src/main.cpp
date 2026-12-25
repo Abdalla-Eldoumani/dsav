@@ -60,9 +60,42 @@ struct ApplicationState {
 
     // Current visualizer
     std::unique_ptr<dsav::IVisualizer> currentVisualizer;
-
-    std::string statusMessage = "Ready";
 };
+
+// ===== Views =====
+
+struct View {
+    const char* name;       // what the view's getName() returns
+    std::unique_ptr<dsav::IVisualizer> (*open)();
+};
+
+template <typename Visualizer>
+static std::unique_ptr<dsav::IVisualizer> open() {
+    return std::make_unique<Visualizer>();
+}
+
+static const View structures[] = {
+    {"Array", open<dsav::ArrayVisualizer>},
+    {"Stack", open<dsav::StackVisualizer>},
+    {"Queue", open<dsav::QueueVisualizer>},
+    {"Linked List", open<dsav::LinkedListVisualizer>},
+    {"Binary Search Tree", open<dsav::BSTVisualizer>},
+    {"Red-Black Tree", open<dsav::RBTreeVisualizer>},
+};
+
+static const View algorithms[] = {
+    {"Sorting Algorithms", open<dsav::SortingVisualizer>},
+    {"Search Algorithms", open<dsav::SearchingVisualizer>},
+};
+
+// A sidebar button, lit while its view is the open one
+static void offerView(ApplicationState& state, const View& view) {
+    const ImVec2 fullWidth(-1, 0);
+    bool isOpen = state.currentVisualizer->getName() == view.name;
+    if (isOpen ? dsav::ui::ButtonPrimary(view.name, fullWidth) : ImGui::Button(view.name, fullWidth)) {
+        state.currentVisualizer = view.open();
+    }
+}
 
 // ===== Main Function =====
 
@@ -257,135 +290,11 @@ int main(int argc, char** argv) {
             ImGui::Text("Data Structures & Algorithms");
             ImGui::Separator();
 
-            // Data Structures Section
-            if (ImGui::CollapsingHeader("Data Structures", ImGuiTreeNodeFlags_DefaultOpen)) {
-                // Array button
-                bool isArrayActive = appState.currentVisualizer &&
-                                     appState.currentVisualizer->getName() == "Array";
-                if (isArrayActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Array", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::ArrayVisualizer>();
-                    appState.statusMessage = "Array selected";
-                }
-                if (isArrayActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // Stack button
-                bool isStackActive = appState.currentVisualizer &&
-                                     appState.currentVisualizer->getName() == "Stack";
-                if (isStackActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Stack", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::StackVisualizer>(16);
-                    appState.statusMessage = "Stack selected";
-                }
-                if (isStackActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // Queue button
-                bool isQueueActive = appState.currentVisualizer &&
-                                     appState.currentVisualizer->getName() == "Queue";
-                if (isQueueActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Queue", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::QueueVisualizer>(16);
-                    appState.statusMessage = "Queue selected";
-                }
-                if (isQueueActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // Linked List button
-                bool isLinkedListActive = appState.currentVisualizer &&
-                                          appState.currentVisualizer->getName() == "Linked List";
-                if (isLinkedListActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Linked List", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::LinkedListVisualizer>();
-                    appState.statusMessage = "Linked List selected";
-                }
-                if (isLinkedListActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // Binary Search Tree button
-                bool isBSTActive = appState.currentVisualizer &&
-                                   appState.currentVisualizer->getName() == "Binary Search Tree";
-                if (isBSTActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Binary Search Tree", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::BSTVisualizer>();
-                    appState.statusMessage = "Binary Search Tree selected";
-                }
-                if (isBSTActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                // Red-Black Tree button
-                bool isRBTreeActive = appState.currentVisualizer &&
-                                      appState.currentVisualizer->getName() == "Red-Black Tree";
-                if (isRBTreeActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Red-Black Tree", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::RBTreeVisualizer>();
-                    appState.statusMessage = "Red-Black Tree selected";
-                }
-                if (isRBTreeActive) {
-                    ImGui::PopStyleColor();
-                }
-            }
-
+            ImGui::TextDisabled("Data structures");
+            for (const auto& view : structures) offerView(appState, view);
             ImGui::Spacing();
-
-            // Algorithms Section
-            if (ImGui::CollapsingHeader("Algorithms")) {
-                // Sorting Algorithms button
-                bool isSortingActive = appState.currentVisualizer &&
-                                       appState.currentVisualizer->getName() == "Sorting Algorithms";
-                if (isSortingActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Sorting Algorithms", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::SortingVisualizer>();
-                    appState.statusMessage = "Sorting Algorithms selected";
-                }
-                if (isSortingActive) {
-                    ImGui::PopStyleColor();
-                }
-
-                ImGui::Spacing();
-
-                // Search Algorithms button
-                bool isSearchingActive = appState.currentVisualizer &&
-                                         appState.currentVisualizer->getName() == "Search Algorithms";
-                if (isSearchingActive) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                        dsav::colors::toImGui(dsav::colors::semantic::active));
-                }
-                if (ImGui::Button("Search Algorithms", ImVec2(-1, 0))) {
-                    appState.currentVisualizer = std::make_unique<dsav::SearchingVisualizer>();
-                    appState.statusMessage = "Search Algorithms selected";
-                }
-                if (isSearchingActive) {
-                    ImGui::PopStyleColor();
-                }
-            }
+            ImGui::TextDisabled("Algorithms");
+            for (const auto& view : algorithms) offerView(appState, view);
 
             ImGui::End();
         }
