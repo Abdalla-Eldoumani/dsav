@@ -117,7 +117,7 @@ static void offerView(ApplicationState& state, const View& view) {
 
 // ===== Main Function =====
 
-int main(int argc, char** argv) {
+int main() {
     std::cout << "DSAV - Data Structures & Algorithms Visualizer\n";
     std::cout << "Pure C++ Version with OpenGL\n";
     std::cout << "==============================================\n\n";
@@ -389,11 +389,11 @@ static void glfwErrorCallback(int error, const char* description) {
     std::cerr << "GLFW Error " << error << ": " << description << "\n";
 }
 
-static void glfwFramebufferSizeCallback(GLFWwindow* window, int width, int height) {
+static void glfwFramebufferSizeCallback(GLFWwindow*, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+static void glfwKeyCallback(GLFWwindow* window, int key, int, int action, int) {
     // ESC to close, unless it is closing a menu or leaving a text field
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
         bool menuOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
