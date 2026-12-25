@@ -102,4 +102,18 @@ void EndPanel();
  */
 void SeparatorText(const char* label);
 
+/**
+ * @brief Dock the panels side by side the first time the program runs
+ *
+ * After that ImGui remembers in imgui.ini what the user made of it.
+ *
+ * @param dockspace The dockspace to fill
+ * @param size Its size
+ * @param left Name of the left panel, and its width
+ * @param middle Name of the panel that takes the rest
+ * @param right Name of the right panel and its width, if there is one
+ */
+void DockPanels(ImGuiID dockspace, const ImVec2& size, const char* left, float leftWidth, const char* middle,
+                const char* right = nullptr, float rightWidth = 0.0f);
+
 } // namespace dsav::ui
