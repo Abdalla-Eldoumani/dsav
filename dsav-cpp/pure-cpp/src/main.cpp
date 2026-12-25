@@ -16,7 +16,6 @@
 
 // Dear ImGui
 #include <imgui.h>
-#include <imgui_internal.h>  // DockBuilder
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
@@ -63,25 +62,6 @@ struct ApplicationState {
     // Current visualizer
     std::unique_ptr<dsav::IVisualizer> currentVisualizer;
 };
-
-// ===== Layout =====
-
-// Sidebar, drawing and controls side by side. This is only the first layout:
-// ImGui saves what the user makes of it in imgui.ini
-static void dockPanels(ImGuiID dockspace, const ImVec2& size) {
-    if (ImGui::DockBuilderGetNode(dockspace)) return;
-
-    ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
-    ImGui::DockBuilderSetNodeSize(dockspace, size);
-    ImGuiID middle = dockspace;
-    ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, SIDEBAR_WIDTH / size.x, nullptr, &middle);
-    ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, CONTROLS_WIDTH / (size.x - SIDEBAR_WIDTH),
-                                                nullptr, &middle);
-    ImGui::DockBuilderDockWindow("Views", left);
-    ImGui::DockBuilderDockWindow("Visualization", middle);
-    ImGui::DockBuilderDockWindow("###Controls", right);
-    ImGui::DockBuilderFinish(dockspace);
-}
 
 // ===== Views =====
 
@@ -278,7 +258,8 @@ int main() {
 
         // Create dockspace
         ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
-        dockPanels(dockspace_id, viewport->Size);
+        dsav::ui::DockPanels(dockspace_id, viewport->Size, "Views", SIDEBAR_WIDTH, "Visualization",
+                             "###Controls", CONTROLS_WIDTH);
         ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
         // ===== Menu Bar =====
