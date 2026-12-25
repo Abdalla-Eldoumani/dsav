@@ -4,7 +4,6 @@
  */
 
 #include "animation.hpp"
-#include "color_scheme.hpp"
 #include <cmath>
 #include <algorithm>
 
@@ -212,43 +211,6 @@ Animation createColorAnimation(glm::vec4& color, const glm::vec4& target, float 
     anim.duration = duration;
     anim.updateFn = moveTo(color, target);
     anim.easingFn = easing::linear;  // Color transitions usually look better linear
-
-    return anim;
-}
-
-Animation createScaleAnimation(float& scale, float target, float duration) {
-    float start = scale;
-
-    Animation anim;
-    anim.duration = duration;
-    anim.updateFn = [&scale, start, target](float t) {
-        scale = start + (target - start) * t;
-    };
-    anim.easingFn = easing::easeOutBack;  // Scale looks good with back easing
-
-    return anim;
-}
-
-Animation createFadeAnimation(float& alpha, float target, float duration) {
-    float start = alpha;
-
-    Animation anim;
-    anim.duration = duration;
-    anim.updateFn = [&alpha, start, target](float t) {
-        alpha = start + (target - start) * t;
-    };
-    anim.easingFn = easing::linear;
-
-    return anim;
-}
-
-Animation createDelayAnimation(float duration) {
-    Animation anim;
-    anim.duration = duration;
-    anim.updateFn = [](float) {
-        // Do nothing during delay
-    };
-    anim.easingFn = easing::linear;
 
     return anim;
 }
