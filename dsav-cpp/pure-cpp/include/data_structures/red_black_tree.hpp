@@ -69,7 +69,6 @@ public:
      * @return false when the value was already there
      */
     bool insert(const T& value) {
-        m_repairs.clear();
         if (search(value)) return false;
 
         auto newNode = std::make_shared<RBTreeNode<T>>(value, RBColor::RED);
@@ -99,7 +98,6 @@ public:
      * @return true if value was found and deleted, false otherwise
      */
     bool remove(const T& value) {
-        m_repairs.clear();
         auto nodeToDelete = searchRecursive(m_root, value);
         if (!nodeToDelete) {
             return false;  // Value not found
@@ -152,7 +150,6 @@ public:
      * @brief Clear all nodes
      */
     void clear() {
-        m_repairs.clear();
         m_root = nullptr;
         m_size = 0;
     }
@@ -235,11 +232,11 @@ public:
     }
 
     /**
-     * @brief What the last insert or delete did to keep the rules, in order
+     * @brief Told about each repair just before it happens
+     *
+     * The tree still has the problem at that point, so a view can show it.
      */
-    const std::vector<std::string>& repairs() const {
-        return m_repairs;
-    }
+    std::function<void(const std::string& what)> onRepair;
 
 private:
     /** A NIL leaf is black */
@@ -281,7 +278,7 @@ private:
 
             // Case 1: the uncle is red as well. Recolour and look again from the grandparent
             if (isRed(uncle)) {
-                m_repairs.push_back(name(node) + ", its parent " + name(parent) + " and its uncle " + name(uncle) +
+                tell(name(node) + ", its parent " + name(parent) + " and its uncle " + name(uncle) +
                                     " are all red. Paint " + name(parent) + " and " + name(uncle) + " black and " +
                                     name(grandparent) + " red.");
                 parent->color = RBColor::BLACK;
@@ -293,14 +290,14 @@ private:
 
             // Case 2: node, parent and grandparent make a bend. Straighten it
             if (node == (onLeft ? parent->right : parent->left)) {
-                m_repairs.push_back(name(node) + " is red under red " + name(parent) + ", on the inside of " +
+                tell(name(node) + " is red under red " + name(parent) + ", on the inside of " +
                                     name(grandparent) + ". Rotate " + name(parent) + " to line the three up.");
                 onLeft ? rotateLeft(parent) : rotateRight(parent);
                 std::swap(node, parent);
             }
 
             // Case 3: all three in a line
-            m_repairs.push_back(name(node) + " is red under red " + name(parent) + ", in a line with " +
+            tell(name(node) + " is red under red " + name(parent) + ", in a line with " +
                                 name(grandparent) + ". Swap the colours of " + name(parent) + " and " +
                                 name(grandparent) + " and rotate, so " + name(parent) + " ends up on top.");
             parent->color = RBColor::BLACK;
@@ -309,7 +306,7 @@ private:
         }
 
         if (isRed(m_root)) {
-            m_repairs.push_back("The root " + name(m_root) + " turned red, so it goes back to black.");
+            tell("The root " + name(m_root) + " turned red, so it goes back to black.");
             m_root->color = RBColor::BLACK;
         }
     }
@@ -394,7 +391,7 @@ private:
         }
 
         if (removed == RBColor::BLACK && m_root) {
-            m_repairs.push_back("A black node left, so the paths through its place are one short.");
+            tell("A black node left, so the paths through its place are one short.");
             fixDelete(x, parent);
         }
     }
@@ -433,7 +430,7 @@ private:
 
             // Case 1: the sibling is red. Turn it up, and a black one takes its place
             if (isRed(sibling)) {
-                m_repairs.push_back("The sibling " + name(sibling) + " is red. Swap its colour with " + name(parent) +
+                tell("The sibling " + name(sibling) + " is red. Swap its colour with " + name(parent) +
                                     " and rotate, which brings up a black sibling.");
                 sibling->color = RBColor::BLACK;
                 parent->color = RBColor::RED;
@@ -446,7 +443,7 @@ private:
 
             // Case 2: no red to borrow, so the sibling's side loses one as well
             if (!isRed(inner) && !isRed(outer)) {
-                m_repairs.push_back("The sibling " + name(sibling) + " has no red child. Paint it red and carry on from " +
+                tell("The sibling " + name(sibling) + " has no red child. Paint it red and carry on from " +
                                     name(parent) + ".");
                 sibling->color = RBColor::RED;
                 x = parent;
@@ -456,7 +453,7 @@ private:
 
             // Case 3: only the inner child is red. Turn it outward
             if (!isRed(outer)) {
-                m_repairs.push_back("Only the inner child of " + name(sibling) + " is red, " + name(inner) +
+                tell("Only the inner child of " + name(sibling) + " is red, " + name(inner) +
                                     ". Rotate it to the outside.");
                 inner->color = RBColor::BLACK;
                 sibling->color = RBColor::RED;
@@ -466,7 +463,7 @@ private:
             }
 
             // Case 4: the outer child is red, and one rotation settles it
-            m_repairs.push_back("The outer child of " + name(sibling) + " is red, " + name(outer) + ". Rotate " +
+            tell("The outer child of " + name(sibling) + " is red, " + name(outer) + ". Rotate " +
                                 name(parent) + " and paint " + name(outer) + " black, which makes up the count.");
             sibling->color = parent->color;
             parent->color = RBColor::BLACK;
@@ -476,7 +473,7 @@ private:
         }
 
         if (isRed(x)) {
-            m_repairs.push_back("Paint " + name(x) + " black, which makes up the count.");
+            tell("Paint " + name(x) + " black, which makes up the count.");
             x->color = RBColor::BLACK;
         }
     }
@@ -563,13 +560,16 @@ private:
                verifyPropertiesRecursive(node->right, newBlackCount, pathBlackHeight);
     }
 
+    void tell(const std::string& what) const {
+        if (onRepair) onRepair(what);
+    }
+
     static std::string name(const std::shared_ptr<RBTreeNode<T>>& node) {
         return std::to_string(node->data);
     }
 
     std::shared_ptr<RBTreeNode<T>> m_root = nullptr;  ///< Root of the tree
     size_t m_size = 0;                                ///< Number of nodes
-    std::vector<std::string> m_repairs;               ///< Steps of the last insert or delete
 };
 
 } // namespace dsav
