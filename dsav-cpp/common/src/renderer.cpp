@@ -43,7 +43,7 @@ void renderElement(ImDrawList* drawList, const VisualElement& elem, const ImVec2
             min.y + (max.y - min.y - textSize.y) * 0.5f
         );
         drawList->AddText(textPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::semantic::textPrimary)),
+            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::textOn(elem.color))),
             elem.label.c_str());
     }
 
