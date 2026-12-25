@@ -9,40 +9,34 @@
 
 namespace dsav::ui {
 
-bool ButtonPrimary(const char* label, const ImVec2& size) {
-    ImGui::PushStyleColor(ImGuiCol_Button, colors::toImGui(colors::semantic::buttonPrimary));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors::toImGui(colors::semantic::buttonHover));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, colors::toImGui(colors::mocha::sapphire));
+// The accents are light, so the label on them is dark
+static bool filledButton(const char* label, const ImVec2& size, const glm::vec4& fill,
+                         const glm::vec4& hovered, const glm::vec4& active) {
+    ImGui::PushStyleColor(ImGuiCol_Button, colors::toImGui(fill));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors::toImGui(hovered));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, colors::toImGui(active));
+    ImGui::PushStyleColor(ImGuiCol_Text, colors::toImGui(colors::textOn(fill)));
 
     bool clicked = ImGui::Button(label, size);
 
-    ImGui::PopStyleColor(3);
+    ImGui::PopStyleColor(4);
 
     return clicked;
+}
+
+bool ButtonPrimary(const char* label, const ImVec2& size) {
+    return filledButton(label, size, colors::semantic::buttonPrimary, colors::semantic::buttonHover,
+                        colors::mocha::sapphire);
 }
 
 bool ButtonSuccess(const char* label, const ImVec2& size) {
-    ImGui::PushStyleColor(ImGuiCol_Button, colors::toImGui(colors::semantic::success));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors::toImGui(colors::lighten(colors::semantic::success, 0.1f)));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, colors::toImGui(colors::darken(colors::semantic::success, 0.9f)));
-
-    bool clicked = ImGui::Button(label, size);
-
-    ImGui::PopStyleColor(3);
-
-    return clicked;
+    return filledButton(label, size, colors::semantic::success, colors::lighten(colors::semantic::success, 0.1f),
+                        colors::darken(colors::semantic::success, 0.9f));
 }
 
 bool ButtonDanger(const char* label, const ImVec2& size) {
-    ImGui::PushStyleColor(ImGuiCol_Button, colors::toImGui(colors::semantic::danger));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors::toImGui(colors::lighten(colors::semantic::danger, 0.1f)));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, colors::toImGui(colors::darken(colors::semantic::danger, 0.9f)));
-
-    bool clicked = ImGui::Button(label, size);
-
-    ImGui::PopStyleColor(3);
-
-    return clicked;
+    return filledButton(label, size, colors::semantic::danger, colors::lighten(colors::semantic::danger, 0.1f),
+                        colors::darken(colors::semantic::danger, 0.9f));
 }
 
 void PlaybackControls(bool isPaused,
