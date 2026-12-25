@@ -48,14 +48,11 @@ static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int actio
 // ===== Application State =====
 
 struct ApplicationState {
-    bool showDemoWindow = false;
     bool showSidebar = true;
     bool showVisualization = true;
 
     // Current visualizer
     std::unique_ptr<dsav::IVisualizer> currentVisualizer;
-
-    std::string statusMessage = "Ready - Using ARM64 Assembly Backend";
 };
 
 // ===== Main Function =====
@@ -167,6 +164,10 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) {
+            appState.currentVisualizer->reset();
+        }
+
         // Update visualizer
         if (appState.currentVisualizer) {
             appState.currentVisualizer->update(deltaTime);
@@ -218,15 +219,6 @@ int main(int argc, char** argv) {
             if (ImGui::BeginMenu("View")) {
                 ImGui::MenuItem("Sidebar", nullptr, &appState.showSidebar);
                 ImGui::MenuItem("Visualization", nullptr, &appState.showVisualization);
-                ImGui::Separator();
-                ImGui::MenuItem("ImGui Demo", nullptr, &appState.showDemoWindow);
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Help")) {
-                if (ImGui::MenuItem("About")) {
-                    appState.statusMessage = "DSAV v1.0 - Assembly-Linked (ARMv8)";
-                }
                 ImGui::EndMenu();
             }
 
@@ -263,12 +255,6 @@ int main(int argc, char** argv) {
             }
 
             ImGui::End();
-        }
-
-        // ===== ImGui Demo Window =====
-
-        if (appState.showDemoWindow) {
-            ImGui::ShowDemoWindow(&appState.showDemoWindow);
         }
 
         // ===== Rendering =====
