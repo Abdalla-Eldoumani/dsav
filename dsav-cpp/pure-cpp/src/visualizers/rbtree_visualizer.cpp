@@ -31,20 +31,7 @@ RBTreeVisualizer::RBTreeVisualizer()
 }
 
 void RBTreeVisualizer::update(float deltaTime) {
-    // Update animations
     m_animator.update(deltaTime);
-
-    // Update status if not animating
-    if (!isAnimating()) {
-        if (m_rbTree.isEmpty()) {
-            m_statusText = "Red-Black Tree is empty";
-        } else {
-            std::ostringstream oss;
-            oss << "Tree has " << m_rbTree.size() << " node(s), Height: " << m_rbTree.height()
-                << ", Black Height: " << m_rbTree.blackHeight();
-            m_statusText = oss.str();
-        }
-    }
 }
 
 void RBTreeVisualizer::renderVisualization() {
@@ -354,7 +341,7 @@ void RBTreeVisualizer::renderControls() {
 
     // Playback controls
     ui::PlaybackControls(
-        m_isPaused,
+        isPaused(),
         [this]() { play(); },
         [this]() { pause(); },
         [this]() { step(); },
@@ -362,7 +349,9 @@ void RBTreeVisualizer::renderControls() {
     );
 
     ImGui::Spacing();
-    ui::SpeedSlider(m_speed, 0.1f, 5.0f);
+    if (ui::SpeedSlider(m_speed)) {
+        setSpeed(m_speed);
+    }
 
     ImGui::Separator();
 
@@ -802,23 +791,15 @@ void RBTreeVisualizer::initializeRandom(size_t count) {
 }
 
 void RBTreeVisualizer::play() {
-    m_isPaused = false;
     m_animator.setPaused(false);
 }
 
 void RBTreeVisualizer::pause() {
-    m_isPaused = true;
     m_animator.setPaused(true);
 }
 
 void RBTreeVisualizer::step() {
-    // Step forward by 0.1 seconds if there are animations
-    if (m_animator.hasAnimations()) {
-        m_animator.stepForward(0.1f);
-        m_statusText = "Stepped forward 0.1s";
-    } else {
-        m_statusText = "No animations to step through";
-    }
+    m_animator.finishCurrent();
 }
 
 void RBTreeVisualizer::reset() {
@@ -838,7 +819,6 @@ void RBTreeVisualizer::reset() {
     syncVisuals();
 
     m_statusText = "Tree reset";
-    m_isPaused = true;
 
     // Reset case explanation
     m_currentCase.caseName = "Ready";
@@ -860,7 +840,7 @@ bool RBTreeVisualizer::isAnimating() const {
 }
 
 bool RBTreeVisualizer::isPaused() const {
-    return m_isPaused;
+    return m_animator.isPaused();
 }
 
 void RBTreeVisualizer::syncVisuals() {
