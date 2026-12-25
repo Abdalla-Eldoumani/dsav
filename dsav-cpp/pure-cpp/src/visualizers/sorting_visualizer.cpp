@@ -86,7 +86,7 @@ void SortingVisualizer::renderControls() {
 
     // Array controls
     ImGui::Text("Array Configuration:");
-    if (ImGui::SliderInt("Array Size", &m_arraySize, 5, MAX_ARRAY_SIZE)) {
+    if (ImGui::SliderInt("##size", &m_arraySize, 5, MAX_ARRAY_SIZE, "%d values")) {
         if (!m_isSorting) {
             randomizeArray();
         }
@@ -110,7 +110,10 @@ void SortingVisualizer::renderControls() {
     if (ui::SpeedSlider(m_speed)) {
         setSpeed(m_speed);
     }
-    ImGui::SliderInt("Step Delay (ms)", &m_stepDelay, 10, 2000);
+    ImGui::Text("Delay:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(200.0f);
+    ImGui::SliderInt("##delay", &m_stepDelay, 10, 2000, "%d ms a step");
 
     ImGui::Separator();
 
