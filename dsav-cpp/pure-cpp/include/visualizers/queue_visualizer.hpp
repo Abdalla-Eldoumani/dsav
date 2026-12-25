@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "data_structures/queue.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -80,6 +81,7 @@ private:
     Queue<int, 16> m_queue;                    ///< Underlying queue data structure
     std::vector<VisualElement> m_elements;     ///< Visual representation of queue elements
     AnimationController m_animator;            ///< Animation controller
+    Canvas m_canvas;                           ///< Where the drawing sits in the window
 
     // UI state
     std::string m_statusText;                  ///< Current status message
