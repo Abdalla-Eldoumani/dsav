@@ -36,6 +36,7 @@
 
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
+constexpr float CONTROLS_WIDTH = 345.0f;
 constexpr const char* WINDOW_TITLE = "DSAV - Assembly-Linked Version (ARMv8)";
 constexpr const char* GLSL_VERSION = "#version 330 core";
 
@@ -57,7 +58,7 @@ struct ApplicationState {
 
 // ===== Main Function =====
 
-int main(int argc, char** argv) {
+int main() {
     std::cout << "========================================\n";
     std::cout << "DSAV - Data Structures & Algorithms Visualizer\n";
     std::cout << "Assembly-Linked Version\n";
@@ -127,6 +128,7 @@ int main(int argc, char** argv) {
 
     // Enable docking
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     // Setup ImGui style
     ImGui::StyleColorsDark();
@@ -198,6 +200,7 @@ int main(int argc, char** argv) {
 
         // Create dockspace
         ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
+        dsav::ui::DockPanels(dockspace_id, viewport->Size, "Control Panel", CONTROLS_WIDTH, "Visualization");
         ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
         // ===== Menu Bar =====
@@ -293,12 +296,16 @@ static void glfwErrorCallback(int error, const char* description) {
     std::cerr << "GLFW Error " << error << ": " << description << "\n";
 }
 
-static void glfwFramebufferSizeCallback(GLFWwindow* window, int width, int height) {
+static void glfwFramebufferSizeCallback(GLFWwindow*, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+static void glfwKeyCallback(GLFWwindow* window, int key, int, int action, int) {
+    // ESC to close, unless it is closing a menu or leaving a text field
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, true);
+        bool menuOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+        if (!menuOpen && !ImGui::GetIO().WantTextInput) {
+            glfwSetWindowShouldClose(window, true);
+        }
     }
 }
