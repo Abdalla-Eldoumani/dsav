@@ -324,6 +324,7 @@ void SortingVisualizer::step() {
     if (!m_isSorting) {
         startSort();
     }
+    m_isPaused = true;
     executeStep();
 }
 
@@ -365,6 +366,7 @@ bool SortingVisualizer::isPaused() const {
 
 void SortingVisualizer::startSort() {
     m_isSorting = true;
+    m_isSorted = false;
     m_isPaused = false;
     m_timeSinceLastStep = 0.0f;
 
@@ -409,6 +411,7 @@ void SortingVisualizer::randomizeArray() {
 
     // Reset sorting state
     m_isSorting = false;
+    m_isSorted = false;
     m_isPaused = true;
 
     syncVisuals();
@@ -418,6 +421,7 @@ void SortingVisualizer::setArray(const std::vector<int>& arr) {
     m_array = arr;
     m_arraySize = static_cast<int>(arr.size());
     m_isSorting = false;
+    m_isSorted = false;
     m_isPaused = true;
     syncVisuals();
 }
@@ -462,6 +466,7 @@ void SortingVisualizer::executeStep() {
                 if (!continueSort) {
                     m_statusText = "Bubble Sort complete!";
                     m_isSorting = false;
+                    m_isSorted = true;
                     m_isPaused = true;
                 } else {
                     auto state = m_bubbleSorter->getState();
@@ -488,6 +493,7 @@ void SortingVisualizer::executeStep() {
                 if (!continueSort) {
                     m_statusText = "Selection Sort complete!";
                     m_isSorting = false;
+                    m_isSorted = true;
                     m_isPaused = true;
                 } else {
                     auto state = m_selectionSorter->getState();
@@ -500,7 +506,7 @@ void SortingVisualizer::executeStep() {
                         m_statusText = oss.str();
                     } else if (state == algorithms::SortState::Swapping) {
                         std::ostringstream oss;
-                        oss << "Swapping minimum to position " << current;
+                        oss << "Swapping minimum to position " << current - 1;
                         m_statusText = oss.str();
                     }
                 }
@@ -513,6 +519,7 @@ void SortingVisualizer::executeStep() {
                 if (!continueSort) {
                     m_statusText = "Insertion Sort complete!";
                     m_isSorting = false;
+                    m_isSorted = true;
                     m_isPaused = true;
                 } else {
                     auto state = m_insertionSorter->getState();
@@ -533,6 +540,7 @@ void SortingVisualizer::executeStep() {
                 if (!continueSort) {
                     m_statusText = "Merge Sort complete!";
                     m_isSorting = false;
+                    m_isSorted = true;
                     m_isPaused = true;
                 } else {
                     int left = m_mergeSorter->getLeftIndex();
@@ -552,6 +560,7 @@ void SortingVisualizer::executeStep() {
                 if (!continueSort) {
                     m_statusText = "Quick Sort complete!";
                     m_isSorting = false;
+                    m_isSorted = true;
                     m_isPaused = true;
                 } else {
                     int pivot = m_quickSorter->getPivotIndex();
@@ -574,6 +583,12 @@ void SortingVisualizer::updateColors() {
         elem.color = colors::semantic::elementBase;
         elem.borderColor = colors::semantic::active;
         elem.isSorted = false;
+    }
+
+    if (m_isSorted) {
+        for (auto& elem : m_elements) {
+            elem.color = colors::semantic::sorted;
+        }
     }
 
     if (!m_isSorting) {
