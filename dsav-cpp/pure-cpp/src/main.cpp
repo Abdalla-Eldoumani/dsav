@@ -302,10 +302,11 @@ int main(int argc, char** argv) {
         if (appState.showSidebar) {
             ImGui::Begin("Views", &appState.showSidebar);
 
-            ImGui::TextDisabled("Data structures");
+            const ImVec4 heading = dsav::colors::toImGui(dsav::colors::semantic::textSecondary);
+            ImGui::TextColored(heading, "Data structures");
             for (const auto& view : structures) offerView(appState, view);
             ImGui::Spacing();
-            ImGui::TextDisabled("Algorithms");
+            ImGui::TextColored(heading, "Algorithms");
             for (const auto& view : algorithms) offerView(appState, view);
 
             ImGui::End();
