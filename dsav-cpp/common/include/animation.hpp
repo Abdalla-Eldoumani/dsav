@@ -99,9 +99,6 @@ public:
     /** Check if there are any animations (queued or running) */
     bool hasAnimations() const;
 
-    /** Check if currently processing a parallel group */
-    bool isProcessingParallelGroup() const { return !m_parallelGroup.empty(); }
-
     /** Finish the animation in front, then wait before the next one */
     void finishCurrent();
 
@@ -109,8 +106,7 @@ public:
     void stepForward(float stepSize = 0.1f);
 
 private:
-    std::queue<Animation> m_queue;                // Sequential animation queue
-    std::vector<Animation> m_parallelGroup;       // Current parallel animation group
+    std::queue<Animation> m_queue;                // Animations waiting, the running one in front
     bool m_paused = false;                        // Paused state
     float m_speed = 1.0f;                         // Speed multiplier
 };
