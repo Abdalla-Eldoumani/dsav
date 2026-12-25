@@ -6,20 +6,14 @@
 #include "visualizers/linked_list_visualizer.hpp"
 #include "ui_components.hpp"
 #include <sstream>
-#include <iomanip>
-#include <cmath>
 #include <random>
-#include <ctime>
 
 namespace dsav {
 
-LinkedListVisualizer::LinkedListVisualizer()
-    : m_statusText("Linked list is empty") {
-    // Initialize with a few nodes for demonstration
-    m_list.insertBack(10);
-    m_list.insertBack(20);
-    m_list.insertBack(30);
-    syncVisuals();
+static constexpr float HEAD_SPACE = 90.0f;      // room before the first node for the head pointer
+
+LinkedListVisualizer::LinkedListVisualizer() {
+    reset();
 }
 
 void LinkedListVisualizer::update(float deltaTime) {
@@ -27,228 +21,40 @@ void LinkedListVisualizer::update(float deltaTime) {
 }
 
 void LinkedListVisualizer::renderVisualization() {
+    const glm::vec2 box(NODE_WIDTH, NODE_HEIGHT);
+    const glm::vec2 halfway(0.0f, NODE_HEIGHT / 2.0f);     // where the arrows run
+    m_canvas.begin(calculatePosition(0) - glm::vec2(HEAD_SPACE, 0.0f),
+                   calculatePosition(m_list.size()) + box);
+
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    auto arrow = [&](const glm::vec2& from, const glm::vec2& to, const glm::vec4& color) {
+        renderArrow(drawList, m_canvas.toScreen(from), m_canvas.toScreen(to), color, 2.0f, 10.0f * m_canvas.scale());
+    };
 
-    // Draw background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::mantle))
-    );
+    const glm::vec2 first = calculatePosition(0) + halfway;
+    m_canvas.write(first - glm::vec2(HEAD_SPACE - 20.0f, 0.0f), "head", colors::mocha::green);
+    arrow(first - glm::vec2(HEAD_SPACE - 45.0f, 0.0f), first, colors::mocha::green);
 
-    // Calculate scaled dimensions with zoom
-    float scaledNodeWidth = NODE_WIDTH * m_zoomLevel;
-    float scaledNodeHeight = NODE_HEIGHT * m_zoomLevel;
-    float scaledNodeSpacing = NODE_SPACING * m_zoomLevel;
-
-    // Calculate total width with zoom applied
-    float totalWidth = 0.0f;
-    if (!m_visualNodes.empty()) {
-        totalWidth = m_visualNodes.size() * scaledNodeWidth +
-                     (m_visualNodes.size() - 1) * scaledNodeSpacing;
-    }
-
-    // Calculate horizontal offset for centering
-    float horizontalOffset = (canvasSize.x - totalWidth) / 2.0f;
-    if (horizontalOffset < 100.0f) {
-        horizontalOffset = 100.0f;
-    }
-
-    // Apply camera offset
-    horizontalOffset += m_cameraOffsetX;
-
-    // Calculate interaction hitbox (smaller, only where elements are)
-    float hitboxPadding = 40.0f;
-    ImVec2 hitboxPos = ImVec2(
-        canvasPos.x + std::max(100.0f, horizontalOffset - hitboxPadding - 80.0f),  // Include HEAD label
-        canvasPos.y + START_Y * m_zoomLevel - hitboxPadding
-    );
-    ImVec2 hitboxSize = ImVec2(
-        std::min(canvasSize.x - 120.0f, totalWidth + hitboxPadding * 2 + 80.0f),
-        scaledNodeHeight + hitboxPadding * 2
-    );
-
-    // Make sure hitbox stays within canvas
-    if (hitboxPos.x < canvasPos.x + 20.0f) {
-        hitboxSize.x -= (canvasPos.x + 20.0f - hitboxPos.x);
-        hitboxPos.x = canvasPos.x + 20.0f;
-    }
-    if (hitboxPos.x + hitboxSize.x > canvasPos.x + canvasSize.x - 20.0f) {
-        hitboxSize.x = canvasPos.x + canvasSize.x - 20.0f - hitboxPos.x;
-    }
-
-    // Set cursor position for the hitbox
-    ImGui::SetCursorScreenPos(hitboxPos);
-    ImGui::InvisibleButton("linkedlist_canvas", hitboxSize);
-    bool isHovered = ImGui::IsItemHovered();
-    bool isActive = ImGui::IsItemActive();
-
-    // Handle mouse drag for panning
-    if (isActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-        if (!m_isDragging) {
-            m_isDragging = true;
-            m_lastMousePos = ImGui::GetMousePos();
-        } else {
-            ImVec2 currentMousePos = ImGui::GetMousePos();
-            float deltaX = currentMousePos.x - m_lastMousePos.x;
-            m_cameraOffsetX += deltaX;
-            m_lastMousePos = currentMousePos;
-        }
-    } else {
-        m_isDragging = false;
-    }
-
-    // Handle mouse wheel
-    if (isHovered) {
-        float wheel = ImGui::GetIO().MouseWheel;
-        if (wheel != 0.0f) {
-            // Check if Ctrl is held for zoom
-            if (ImGui::GetIO().KeyCtrl) {
-                // Zoom in/out
-                float oldZoom = m_zoomLevel;
-                float zoomDelta = wheel * 0.1f;
-                m_zoomLevel += zoomDelta;
-
-                // Clamp zoom level
-                if (m_zoomLevel < 0.3f) m_zoomLevel = 0.3f;
-                if (m_zoomLevel > 3.0f) m_zoomLevel = 3.0f;
-
-                // Adjust camera offset to zoom toward mouse position
-                ImVec2 mousePos = ImGui::GetMousePos();
-                float mouseRelativeX = mousePos.x - canvasPos.x - horizontalOffset;
-                float zoomRatio = m_zoomLevel / oldZoom;
-
-                // Adjust offset so zoom focuses on mouse position
-                m_cameraOffsetX = m_cameraOffsetX * zoomRatio + mouseRelativeX * (1.0f - zoomRatio);
-            } else {
-                // Regular horizontal scrolling
-                m_cameraOffsetX += wheel * 50.0f;
-            }
-        }
-    }
-
-    // Recalculate with potentially updated zoom
-    scaledNodeWidth = NODE_WIDTH * m_zoomLevel;
-    scaledNodeHeight = NODE_HEIGHT * m_zoomLevel;
-    scaledNodeSpacing = NODE_SPACING * m_zoomLevel;
-
-    totalWidth = 0.0f;
-    if (!m_visualNodes.empty()) {
-        totalWidth = m_visualNodes.size() * scaledNodeWidth +
-                     (m_visualNodes.size() - 1) * scaledNodeSpacing;
-    }
-
-    horizontalOffset = (canvasSize.x - totalWidth) / 2.0f;
-    if (horizontalOffset < 100.0f) {
-        horizontalOffset = 100.0f;
-    }
-    horizontalOffset += m_cameraOffsetX;
-
-    // Clamp camera offset to prevent scrolling too far
-    float maxOffset = 0.0f;
-    float minOffset = canvasSize.x - totalWidth - 120.0f;
-    if (minOffset > maxOffset) minOffset = maxOffset;
-
-    if (m_cameraOffsetX > (maxOffset - ((canvasSize.x - totalWidth) / 2.0f) + 100.0f)) {
-        m_cameraOffsetX = maxOffset - ((canvasSize.x - totalWidth) / 2.0f) + 100.0f;
-        horizontalOffset = maxOffset + 100.0f;
-    }
-    if (horizontalOffset < minOffset) {
-        m_cameraOffsetX = minOffset - ((canvasSize.x - totalWidth) / 2.0f);
-        horizontalOffset = minOffset;
-    }
-
-    // Draw "HEAD →" indicator (positioned close to first node)
-    if (!m_visualNodes.empty() && !m_visualNodes[0].isNull) {
-        float scaledY = START_Y * m_zoomLevel;
-        float firstNodeX = START_X * m_zoomLevel;  // First node's actual X position
-        ImVec2 headTextPos = ImVec2(
-            canvasPos.x + horizontalOffset + firstNodeX - 60.0f,  // 60px left of first node
-            canvasPos.y + scaledY + scaledNodeHeight / 2.0f - 10.0f
-        );
-        drawList->AddText(
-            headTextPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::green)),
-            "HEAD →"
-        );
-    }
-
-    // Draw nodes and arrows with zoom
-    for (size_t i = 0; i < m_visualNodes.size(); ++i) {
-        const auto& visualNode = m_visualNodes[i];
-
-        float scaledX = visualNode.position.x * m_zoomLevel;
-        float scaledY = START_Y * m_zoomLevel;
-
-        // Create VisualElement for rendering
+    for (const auto& node : m_visualNodes) {
         VisualElement elem;
-        elem.position = glm::vec2(
-            canvasPos.x + horizontalOffset + scaledX,
-            canvasPos.y + scaledY
-        );
-        elem.size = glm::vec2(scaledNodeWidth, scaledNodeHeight);
-        elem.color = visualNode.color;
-        elem.borderColor = visualNode.borderColor;
-        elem.borderWidth = 2.0f;
-        elem.label = visualNode.label;
-        elem.sublabel = "";
+        elem.position = node.position;
+        elem.size = box;
+        elem.color = node.color;
+        elem.borderColor = node.borderColor;
+        elem.label = node.label;
+        m_canvas.draw(elem);
 
-        renderElement(drawList, elem);
-
-        // Draw arrow to next node
-        if (visualNode.hasNext && i < m_visualNodes.size() - 1) {
-            ImVec2 arrowStart = ImVec2(
-                elem.position.x + scaledNodeWidth,
-                elem.position.y + scaledNodeHeight / 2.0f
-            );
-
-            float nextScaledX = m_visualNodes[i + 1].position.x * m_zoomLevel;
-            ImVec2 arrowEnd = ImVec2(
-                canvasPos.x + horizontalOffset + nextScaledX,
-                canvasPos.y + scaledY + scaledNodeHeight / 2.0f
-            );
-
-            drawArrow(drawList, arrowStart, arrowEnd,
-                     ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::blue)));
+        if (node.hasNext) {
+            const glm::vec2 end = node.position + glm::vec2(NODE_WIDTH, 0.0f) + halfway;
+            arrow(end, end + glm::vec2(NODE_SPACING, 0.0f), colors::mocha::blue);
         }
     }
 
-    // Draw info text if empty (only NULL node)
-    if (m_list.isEmpty()) {
-        ImVec2 textPos = ImVec2(
-            canvasPos.x + canvasSize.x / 2.0f - 120.0f,
-            canvasPos.y + canvasSize.y / 2.0f
-        );
-        drawList->AddText(
-            textPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-            "Linked list is empty. Use Insert to add nodes."
-        );
-    }
-
-    // Show interaction hints
-    if (!m_list.isEmpty()) {
-        std::string hintText = "Drag to pan | Scroll to move | Ctrl+Scroll to zoom";
-        if (m_zoomLevel != 1.0f) {
-            hintText += " (Zoom: " + std::to_string(static_cast<int>(m_zoomLevel * 100)) + "%)";
-        }
-        ImVec2 hintSize = ImGui::CalcTextSize(hintText.c_str());
-        ImVec2 hintPos = ImVec2(
-            canvasPos.x + canvasSize.x - hintSize.x - 10.0f,
-            canvasPos.y + 10.0f
-        );
-        drawList->AddText(
-            hintPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay0)),
-            hintText.c_str()
-        );
-    }
+    m_canvas.help();
 }
 
 void LinkedListVisualizer::renderControls() {
-    ImGui::Begin("Linked List Controls");
+    ImGui::Begin("Linked list###Controls");
 
     // Status
     ui::StatusText(m_statusText.c_str(), "info");
@@ -749,7 +555,8 @@ void LinkedListVisualizer::initializeRandom(size_t count) {
         auto& node = m_visualNodes[i];
 
         // Flash to show appearance
-        Animation fadeIn = createColorAnimation(node.color, colors::semantic::elementBase, 0.15f);
+        node.color = colors::semantic::highlight;
+        Animation fadeIn = createColorAnimation(node.color, colors::semantic::elementBase, 0.1f);
         if (i == m_visualNodes.size() - 2) {  // -2 because last is NULL node
             fadeIn.onComplete = [this, count]() {
                 std::ostringstream oss;
@@ -760,9 +567,7 @@ void LinkedListVisualizer::initializeRandom(size_t count) {
         m_animator.enqueue(fadeIn);
     }
 
-    // Reset camera position and zoom
-    m_cameraOffsetX = 0.0f;
-    m_zoomLevel = 1.0f;
+    m_canvas.resetView();
 }
 
 void LinkedListVisualizer::play() {
@@ -778,17 +583,14 @@ void LinkedListVisualizer::step() {
 }
 
 void LinkedListVisualizer::reset() {
-    m_list.clear();
-    m_visualNodes.clear();
     m_animator.clear();
-
-    // Add initial nodes
-    m_list.insertBack(10);
-    m_list.insertBack(20);
-    m_list.insertBack(30);
+    m_list.clear();
+    for (int value : {10, 20, 30}) {
+        m_list.insertBack(value);
+    }
     syncVisuals();
-
-    m_statusText = "List reset";
+    m_canvas.resetView();
+    m_statusText = "Three nodes to start with";
 }
 
 void LinkedListVisualizer::setSpeed(float speed) {
@@ -845,30 +647,7 @@ void LinkedListVisualizer::syncVisuals() {
 }
 
 glm::vec2 LinkedListVisualizer::calculatePosition(size_t index) const {
-    // Nodes arranged horizontally
-    float x = START_X + index * NODE_SPACING;
-    float y = START_Y;
-    return glm::vec2(x, y);
-}
-
-void LinkedListVisualizer::drawArrow(ImDrawList* drawList, const ImVec2& from, const ImVec2& to, ImU32 color) {
-    // Draw line
-    drawList->AddLine(from, to, color, 2.0f);
-
-    // Draw arrowhead
-    float angle = std::atan2(to.y - from.y, to.x - from.x);
-    float arrowSize = 10.0f;
-
-    ImVec2 p1 = ImVec2(
-        to.x - arrowSize * std::cos(angle - 0.5f),
-        to.y - arrowSize * std::sin(angle - 0.5f)
-    );
-    ImVec2 p2 = ImVec2(
-        to.x - arrowSize * std::cos(angle + 0.5f),
-        to.y - arrowSize * std::sin(angle + 0.5f)
-    );
-
-    drawList->AddTriangleFilled(to, p1, p2, color);
+    return glm::vec2(index * (NODE_WIDTH + NODE_SPACING), 0.0f);
 }
 
 } // namespace dsav
