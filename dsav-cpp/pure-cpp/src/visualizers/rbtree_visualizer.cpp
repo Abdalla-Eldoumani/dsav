@@ -30,11 +30,6 @@ void RBTreeVisualizer::renderControls() {
 
     // Status
     ui::StatusText(m_statusText.c_str(), "info");
-    if (m_showCaseExplanation) {
-        for (size_t i = 0; i < m_told; ++i) {
-            ImGui::TextWrapped("%zu. %s", i + 1, m_repairs[i].reason.c_str());
-        }
-    }
     ImGui::Separator();
 
     // Operation mode selection
@@ -172,12 +167,24 @@ void RBTreeVisualizer::renderControls() {
         ImGui::Text("Height: %d", m_rbTree.height());
         ImGui::Text("Black nodes on every path: %d", m_rbTree.blackHeight());
 
-        // Verify RB properties
-        bool isValid = m_rbTree.verifyProperties();
-        ImGui::TextColored(
-            isValid ? colors::toImGui(colors::semantic::sorted) : colors::toImGui(colors::semantic::error),
-            "%s", isValid ? "All five rules hold" : "A rule is broken"
-        );
+        // The tree is ahead of the drawing until the repairs have played
+        if (isAnimating()) {
+            ImGui::TextColored(colors::toImGui(colors::semantic::comparing), "Checking the rules...");
+        } else {
+            bool isValid = m_rbTree.verifyProperties();
+            ImGui::TextColored(
+                isValid ? colors::toImGui(colors::semantic::sorted) : colors::toImGui(colors::semantic::error),
+                "%s", isValid ? "All five rules hold" : "A rule is broken"
+            );
+        }
+    }
+
+    if (m_showCaseExplanation && m_told > 0) {
+        ImGui::Separator();
+        ImGui::Text("Repairs:");
+        for (size_t i = 0; i < m_told; ++i) {
+            ImGui::TextWrapped("%zu. %s", i + 1, m_repairs[i].reason.c_str());
+        }
     }
 
     ImGui::End();
