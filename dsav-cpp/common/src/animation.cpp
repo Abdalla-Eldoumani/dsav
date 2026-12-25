@@ -143,6 +143,14 @@ bool AnimationController::hasAnimations() const {
     return !m_queue.empty();
 }
 
+void AnimationController::finishCurrent() {
+    m_paused = true;
+    if (m_queue.empty()) return;
+
+    m_queue.front().update(m_queue.front().duration);
+    m_queue.pop();
+}
+
 void AnimationController::stepForward(float stepSize) {
     // Temporarily unpause, advance by stepSize, then pause again
     bool wasPaused = m_paused;
