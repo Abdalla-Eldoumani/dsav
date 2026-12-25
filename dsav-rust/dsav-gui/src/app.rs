@@ -1,17 +1,11 @@
 //! Main application state and UI logic.
 
+use crate::colors::{ColorPalette, Colors, Theme};
 use dsav_core::{
-    structures::VisualizableArray,
-    structures::VisualizableStack,
-    structures::VisualizableQueue,
-    structures::VisualizableLinkedList,
-    structures::VisualizableBST,
-    structures::VisualizableRBTree,
-    Operation,
-    Visualizable,
-    Step
+    structures::VisualizableArray, structures::VisualizableBST, structures::VisualizableLinkedList,
+    structures::VisualizableQueue, structures::VisualizableRBTree, structures::VisualizableStack,
+    Operation, Step, Visualizable,
 };
-use crate::colors::{Colors, Theme, ColorPalette};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DataStructure {
@@ -153,93 +147,140 @@ impl DsavApp {
             self.render_settings(ctx, &palette);
         }
 
-        egui::SidePanel::left("control_panel").min_width(280.0).show(ctx, |ui| {
-            ui.add_space(8.0);
-            ui.heading("Controls");
-            ui.separator();
+        egui::SidePanel::left("control_panel")
+            .min_width(280.0)
+            .show(ctx, |ui| {
+                ui.add_space(8.0);
+                ui.heading("Controls");
+                ui.separator();
 
-            // Wrap the entire control panel in a scroll area
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.label("Data Structure:");
-                    ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::Array, "📊 Array");
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::Stack, "📚 Stack");
-                    });
-                    ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::Queue, "🎯 Queue");
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::LinkedList, "🔗 List");
-                    });
-                    ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::BST, "🌲 BST");
-                        ui.selectable_value(&mut self.selected_structure, DataStructure::RBTree, "🔴⚫ RB-Tree");
-                    });
+                // Wrap the entire control panel in a scroll area
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.label("Data Structure:");
+                        ui.horizontal(|ui| {
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::Array,
+                                "📊 Array",
+                            );
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::Stack,
+                                "📚 Stack",
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::Queue,
+                                "🎯 Queue",
+                            );
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::LinkedList,
+                                "🔗 List",
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::BST,
+                                "🌲 BST",
+                            );
+                            ui.selectable_value(
+                                &mut self.selected_structure,
+                                DataStructure::RBTree,
+                                "🔴⚫ RB-Tree",
+                            );
+                        });
 
-                    ui.add_space(16.0);
+                        ui.add_space(16.0);
 
-                    match self.selected_structure {
-                        DataStructure::Array => self.array_controls(ui),
-                        DataStructure::Stack => self.stack_controls(ui),
-                        DataStructure::Queue => self.queue_controls(ui),
-                        DataStructure::LinkedList => self.linked_list_controls(ui),
-                        DataStructure::BST => self.bst_controls(ui),
-                        DataStructure::RBTree => self.rb_tree_controls(ui),
-                    }
+                        match self.selected_structure {
+                            DataStructure::Array => self.array_controls(ui),
+                            DataStructure::Stack => self.stack_controls(ui),
+                            DataStructure::Queue => self.queue_controls(ui),
+                            DataStructure::LinkedList => self.linked_list_controls(ui),
+                            DataStructure::BST => self.bst_controls(ui),
+                            DataStructure::RBTree => self.rb_tree_controls(ui),
+                        }
 
-                    ui.add_space(16.0);
-                    ui.separator();
-
-                    ui.label("Statistics:");
-                    match self.selected_structure {
-                        DataStructure::Array => {
-                            ui.label(format!("Size: {} / {}", self.array.len(), self.array.capacity()));
-                            ui.label(format!("Utilization: {:.1}%",
-                                (self.array.len() as f32 / self.array.capacity() as f32) * 100.0));
-                        }
-                        DataStructure::Stack => {
-                            ui.label(format!("Size: {} / {}", self.stack.len(), self.stack.capacity()));
-                            ui.label(format!("Utilization: {:.1}%",
-                                (self.stack.len() as f32 / self.stack.capacity() as f32) * 100.0));
-                        }
-                        DataStructure::Queue => {
-                            ui.label(format!("Size: {} / {}", self.queue.len(), self.queue.capacity()));
-                            ui.label(format!("Utilization: {:.1}%",
-                                (self.queue.len() as f32 / self.queue.capacity() as f32) * 100.0));
-                        }
-                        DataStructure::LinkedList => {
-                            ui.label(format!("Nodes: {}", self.linked_list.len()));
-                            ui.label(if self.linked_list.is_empty() {
-                                "Status: Empty".to_string()
-                            } else {
-                                format!("Head: {}", self.linked_list.get(0).unwrap_or(0))
-                            });
-                        }
-                        DataStructure::BST => {
-                            ui.label(format!("Nodes: {}", self.bst.size()));
-                            ui.label(if self.bst.is_empty() {
-                                "Status: Empty".to_string()
-                            } else {
-                                "Status: Has nodes".to_string()
-                            });
-                        }
-                        DataStructure::RBTree => {
-                            ui.label(format!("Nodes: {}", self.rb_tree.size()));
-                            ui.label(if self.rb_tree.is_empty() {
-                                "Status: Empty".to_string()
-                            } else {
-                                "Status: Balanced RB-Tree".to_string()
-                            });
-                        }
-                    }
-
-                    if !self.current_steps.is_empty() {
                         ui.add_space(16.0);
                         ui.separator();
-                        self.render_animation_controls(ui);
-                    }
-                });
-        });
+
+                        ui.label("Statistics:");
+                        match self.selected_structure {
+                            DataStructure::Array => {
+                                ui.label(format!(
+                                    "Size: {} / {}",
+                                    self.array.len(),
+                                    self.array.capacity()
+                                ));
+                                ui.label(format!(
+                                    "Utilization: {:.1}%",
+                                    (self.array.len() as f32 / self.array.capacity() as f32)
+                                        * 100.0
+                                ));
+                            }
+                            DataStructure::Stack => {
+                                ui.label(format!(
+                                    "Size: {} / {}",
+                                    self.stack.len(),
+                                    self.stack.capacity()
+                                ));
+                                ui.label(format!(
+                                    "Utilization: {:.1}%",
+                                    (self.stack.len() as f32 / self.stack.capacity() as f32)
+                                        * 100.0
+                                ));
+                            }
+                            DataStructure::Queue => {
+                                ui.label(format!(
+                                    "Size: {} / {}",
+                                    self.queue.len(),
+                                    self.queue.capacity()
+                                ));
+                                ui.label(format!(
+                                    "Utilization: {:.1}%",
+                                    (self.queue.len() as f32 / self.queue.capacity() as f32)
+                                        * 100.0
+                                ));
+                            }
+                            DataStructure::LinkedList => {
+                                ui.label(format!("Nodes: {}", self.linked_list.len()));
+                                ui.label(if self.linked_list.is_empty() {
+                                    "Status: Empty".to_string()
+                                } else {
+                                    format!("Head: {}", self.linked_list.get(0).unwrap_or(0))
+                                });
+                            }
+                            DataStructure::BST => {
+                                ui.label(format!("Nodes: {}", self.bst.size()));
+                                ui.label(if self.bst.is_empty() {
+                                    "Status: Empty".to_string()
+                                } else {
+                                    "Status: Has nodes".to_string()
+                                });
+                            }
+                            DataStructure::RBTree => {
+                                ui.label(format!("Nodes: {}", self.rb_tree.size()));
+                                ui.label(if self.rb_tree.is_empty() {
+                                    "Status: Empty".to_string()
+                                } else {
+                                    "Status: Balanced RB-Tree".to_string()
+                                });
+                            }
+                        }
+
+                        if !self.current_steps.is_empty() {
+                            ui.add_space(16.0);
+                            ui.separator();
+                            self.render_animation_controls(ui);
+                        }
+                    });
+            });
 
         egui::TopBottomPanel::bottom("status_panel").show(ctx, |ui| {
             ui.add_space(4.0);
@@ -305,7 +346,10 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 if ui.button("📥 Insert").clicked() {
-                    self.execute_array_operation(Operation::Insert(self.input_index, self.input_value));
+                    self.execute_array_operation(Operation::Insert(
+                        self.input_index,
+                        self.input_value,
+                    ));
                 }
 
                 if ui.button("🗑 Delete").clicked() {
@@ -313,7 +357,10 @@ impl DsavApp {
                 }
 
                 if ui.button("✏ Update").clicked() {
-                    self.execute_array_operation(Operation::Update(self.input_index, self.input_value));
+                    self.execute_array_operation(Operation::Update(
+                        self.input_index,
+                        self.input_value,
+                    ));
                 }
             });
         });
@@ -342,7 +389,9 @@ impl DsavApp {
                             self.playing = false;
 
                             // Now execute the binary search
-                            self.execute_array_operation(Operation::BinarySearch(self.search_value));
+                            self.execute_array_operation(Operation::BinarySearch(
+                                self.search_value,
+                            ));
                         }
                         Err(e) => {
                             self.status_message = format!("Error sorting array: {}", e);
@@ -385,7 +434,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -454,7 +507,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -523,7 +580,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -570,7 +631,10 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 if ui.button("📥 Insert").clicked() {
-                    self.execute_linked_list_operation(Operation::Insert(self.input_index, self.input_value));
+                    self.execute_linked_list_operation(Operation::Insert(
+                        self.input_index,
+                        self.input_value,
+                    ));
                 }
 
                 if ui.button("🗑 Delete").clicked() {
@@ -578,7 +642,10 @@ impl DsavApp {
                 }
 
                 if ui.button("✏ Update").clicked() {
-                    self.execute_linked_list_operation(Operation::Update(self.input_index, self.input_value));
+                    self.execute_linked_list_operation(Operation::Update(
+                        self.input_index,
+                        self.input_value,
+                    ));
                 }
             });
         });
@@ -611,7 +678,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -699,7 +770,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -792,7 +867,11 @@ impl DsavApp {
 
             ui.horizontal(|ui| {
                 ui.label("Size:");
-                ui.add(egui::DragValue::new(&mut self.randomize_size).clamp_range(1..=16).speed(0.1));
+                ui.add(
+                    egui::DragValue::new(&mut self.randomize_size)
+                        .clamp_range(1..=16)
+                        .speed(0.1),
+                );
             });
 
             if ui.button("🎲 Randomize").clicked() {
@@ -966,7 +1045,7 @@ impl DsavApp {
                             state.elements.push(
                                 dsav_core::state::RenderElement::new(num as i32)
                                     .with_label(num.to_string())
-                                    .with_sublabel(format!("[{}]", i))
+                                    .with_sublabel(format!("[{}]", i)),
                             );
                         }
                     }
@@ -996,12 +1075,8 @@ impl DsavApp {
                 let size = egui::vec2(60.0, 60.0);
                 let (rect, _response) = ui.allocate_exact_size(size, egui::Sense::hover());
 
-                ui.painter().rect(
-                    rect,
-                    4.0,
-                    bg_color,
-                    egui::Stroke::new(2.0, border_color),
-                );
+                ui.painter()
+                    .rect(rect, 4.0, bg_color, egui::Stroke::new(2.0, border_color));
 
                 ui.painter().text(
                     rect.center(),
@@ -1065,7 +1140,8 @@ impl DsavApp {
                                 let (bg_color, border_color) = self.get_element_colors(elem.state);
 
                                 let size = egui::vec2(200.0, 50.0);
-                                let (rect, _response) = ui.allocate_exact_size(size, egui::Sense::hover());
+                                let (rect, _response) =
+                                    ui.allocate_exact_size(size, egui::Sense::hover());
 
                                 ui.painter().rect(
                                     rect,
@@ -1144,7 +1220,8 @@ impl DsavApp {
 
                         ui.vertical(|ui| {
                             let size = egui::vec2(70.0, 70.0);
-                            let (rect, _response) = ui.allocate_exact_size(size, egui::Sense::hover());
+                            let (rect, _response) =
+                                ui.allocate_exact_size(size, egui::Sense::hover());
 
                             ui.painter().rect(
                                 rect,
@@ -1186,7 +1263,9 @@ impl DsavApp {
         if state.elements.is_empty() {
             ui.vertical_centered(|ui| {
                 ui.add_space(50.0);
-                ui.label("Linked list is empty. Click 'Insert Front' or 'Insert Back' to add nodes.");
+                ui.label(
+                    "Linked list is empty. Click 'Insert Front' or 'Insert Back' to add nodes.",
+                );
                 ui.add_space(50.0);
             });
             return;
@@ -1234,7 +1313,8 @@ impl DsavApp {
 
                         ui.vertical(|ui| {
                             let size = egui::vec2(80.0, 80.0);
-                            let (rect, _response) = ui.allocate_exact_size(size, egui::Sense::hover());
+                            let (rect, _response) =
+                                ui.allocate_exact_size(size, egui::Sense::hover());
 
                             // Draw node box
                             ui.painter().rect(
@@ -1263,7 +1343,12 @@ impl DsavApp {
                             ui.add_space(4.0);
                             ui.vertical(|ui| {
                                 ui.add_space(25.0);
-                                ui.label(egui::RichText::new("→").size(24.0).strong().color(palette.blue));
+                                ui.label(
+                                    egui::RichText::new("→")
+                                        .size(24.0)
+                                        .strong()
+                                        .color(palette.blue),
+                                );
                             });
                             ui.add_space(4.0);
                         }
@@ -1274,10 +1359,20 @@ impl DsavApp {
                     // Enhanced NULL/TAIL label
                     ui.vertical(|ui| {
                         ui.add_space(25.0);
-                        ui.label(egui::RichText::new("→").size(24.0).strong().color(palette.red));
+                        ui.label(
+                            egui::RichText::new("→")
+                                .size(24.0)
+                                .strong()
+                                .color(palette.red),
+                        );
                         ui.add_space(4.0);
                         ui.group(|ui| {
-                            ui.label(egui::RichText::new("NULL").size(14.0).strong().color(palette.red));
+                            ui.label(
+                                egui::RichText::new("NULL")
+                                    .size(14.0)
+                                    .strong()
+                                    .color(palette.red),
+                            );
                         });
                     });
                 });
@@ -1374,7 +1469,8 @@ impl DsavApp {
                 // Draw connections first (under nodes)
                 for &(parent_idx, child_idx) in &state.connections {
                     if let (Some(&parent_pos), Some(&child_pos)) =
-                        (positions.get(&parent_idx), positions.get(&child_idx)) {
+                        (positions.get(&parent_idx), positions.get(&child_idx))
+                    {
                         let start = to_screen(egui::pos2(parent_pos.0, parent_pos.1 + node_radius));
                         let end = to_screen(egui::pos2(child_pos.0, child_pos.1 - node_radius));
 
@@ -1513,7 +1609,8 @@ impl DsavApp {
                 // Draw connections first (under nodes)
                 for &(parent_idx, child_idx) in &state.connections {
                     if let (Some(&parent_pos), Some(&child_pos)) =
-                        (positions.get(&parent_idx), positions.get(&child_idx)) {
+                        (positions.get(&parent_idx), positions.get(&child_idx))
+                    {
                         let start = to_screen(egui::pos2(parent_pos.0, parent_pos.1 + node_radius));
                         let end = to_screen(egui::pos2(child_pos.0, child_pos.1 - node_radius));
 
@@ -1549,7 +1646,7 @@ impl DsavApp {
                                 dsav_core::state::ElementState::Active => {
                                     (palette.green.gamma_multiply(0.3), palette.green)
                                 }
-                                _ => (palette.surface, palette.text.gamma_multiply(0.6))
+                                _ => (palette.surface, palette.text.gamma_multiply(0.6)),
                             }
                         };
 
@@ -1576,7 +1673,11 @@ impl DsavApp {
                             egui::Align2::CENTER_TOP,
                             &elem.sublabel,
                             egui::FontId::monospace((14.0 * self.tree_zoom).max(8.0)),
-                            if is_red_node { palette.red } else { palette.text.gamma_multiply(0.8) },
+                            if is_red_node {
+                                palette.red
+                            } else {
+                                palette.text.gamma_multiply(0.8)
+                            },
                         );
                     }
                 }
@@ -1617,8 +1718,10 @@ impl DsavApp {
         let left_child_idx = idx * 2 + 1;
         let right_child_idx = idx * 2 + 2;
 
-        let has_left = left_child_idx < state.elements.len() && !state.elements[left_child_idx].label.is_empty();
-        let has_right = right_child_idx < state.elements.len() && !state.elements[right_child_idx].label.is_empty();
+        let has_left = left_child_idx < state.elements.len()
+            && !state.elements[left_child_idx].label.is_empty();
+        let has_right = right_child_idx < state.elements.len()
+            && !state.elements[right_child_idx].label.is_empty();
 
         // Calculate required width for this subtree
         let left_width = if has_left {
@@ -1687,13 +1790,17 @@ impl DsavApp {
         let left_child_idx = idx * 2 + 1;
         let right_child_idx = idx * 2 + 2;
 
-        let left_width = if left_child_idx < state.elements.len() && !state.elements[left_child_idx].label.is_empty() {
+        let left_width = if left_child_idx < state.elements.len()
+            && !state.elements[left_child_idx].label.is_empty()
+        {
             self.calculate_subtree_width(left_child_idx, state)
         } else {
             MIN_NODE_SPACING / 2.0
         };
 
-        let right_width = if right_child_idx < state.elements.len() && !state.elements[right_child_idx].label.is_empty() {
+        let right_width = if right_child_idx < state.elements.len()
+            && !state.elements[right_child_idx].label.is_empty()
+        {
             self.calculate_subtree_width(right_child_idx, state)
         } else {
             MIN_NODE_SPACING / 2.0
@@ -1768,15 +1875,20 @@ impl DsavApp {
 
         ui.horizontal(|ui| {
             ui.label("Speed:");
-            if ui.add(egui::Slider::new(&mut self.animation_speed, 0.25..=4.0)
-                .text("x")
-                .logarithmic(true)).changed() {
-            }
+            if ui
+                .add(
+                    egui::Slider::new(&mut self.animation_speed, 0.25..=4.0)
+                        .text("x")
+                        .logarithmic(true),
+                )
+                .changed()
+            {}
         });
 
         ui.add_space(4.0);
 
-        ui.label(format!("Step {} / {}",
+        ui.label(format!(
+            "Step {} / {}",
             self.current_step_index + 1,
             self.current_steps.len()
         ));
@@ -1859,14 +1971,17 @@ impl DsavApp {
             });
     }
 
-    fn get_element_colors(&self, state: dsav_core::state::ElementState) -> (egui::Color32, egui::Color32) {
+    fn get_element_colors(
+        &self,
+        state: dsav_core::state::ElementState,
+    ) -> (egui::Color32, egui::Color32) {
         use dsav_core::state::ElementState;
         let palette = self.current_theme.colors();
 
         match state {
             ElementState::Normal => (palette.surface, palette.blue),
             ElementState::Highlighted => (palette.surface, palette.yellow),
-            ElementState::Active => (palette.green.gamma_multiply(0.3), palette.green),  // Green for found/active
+            ElementState::Active => (palette.green.gamma_multiply(0.3), palette.green), // Green for found/active
             ElementState::Sorted => (palette.green.gamma_multiply(0.3), palette.green),
             ElementState::Comparing => (palette.yellow.gamma_multiply(0.3), palette.yellow),
             ElementState::Swapping => (palette.peach.gamma_multiply(0.3), palette.peach),
