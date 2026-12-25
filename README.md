@@ -1,62 +1,75 @@
 # Data Structures & Algorithms Visualizer
 
-One study tool, three implementations. Each animates the classic data
-structures and algorithms so you can watch them work: an ARMv8 assembly
-version in the terminal, a C++ version on OpenGL, and a Rust version on
-egui.
+This shows data structures and algorithms one step after another, so a student
+can see where a value goes, which values get compared, and how a red-black tree
+repairs itself. There are three versions: ARM64 assembly in the terminal, C++
+with OpenGL, and Rust with egui.
 
-## The versions
+![The assembly version inserting values into a red-black tree, with the cost of the run beside it](docs/assembly.gif)
 
-### Assembly (`dsav-assembly/`)
+The assembly version also runs in the browser with nothing to install, in the
+[AArch64 Playground](https://aarch64-playground.com/playground?example=dsav).
 
-Terminal visualizer in AArch64 assembly, animated with ANSI escape codes on
-a fixed 80x24 canvas. Array, stack, queue, linked list, binary search tree,
-red-black tree (animated insert/delete fixups), heap, hash table, and graph;
-sorting and searching over one shared array; towers of hanoi with the call
-stack drawn beside the pegs. Every screen goes through one kernel, so the
-palette and the frame live in a single pair of files. Adjustable animation
-speed. Runs on ARM64 Linux, or any Linux with an AArch64 cross-compiler and
-qemu. It also runs in the browser as the multi-file example in the
-[aarch64 playground](https://github.com/Abdalla-Eldoumani/aarch64-playground).
+## Check it
 
-### C++ (`dsav-cpp/`)
+On an x86 Linux machine this installs the ARM64 compiler and qemu. An ARM64
+machine only needs `gcc`, `m4` and `make`.
 
-OpenGL 3.3 + Dear ImGui. `dsav-pure` implements everything in C++ with
-step-by-step playback and drag/zoom camera controls, and builds on Linux,
-macOS, and Windows. `dsav-asm-linked` (ARM64) is a proof-of-concept that
-renders the stack visualizer over the real assembly implementation.
+    sudo apt install gcc-aarch64-linux-gnu qemu-user m4 make
+    git clone https://github.com/Abdalla-Eldoumani/dsav
+    cd dsav/dsav-assembly
+    make test
 
-### Rust (`dsav-rust/`)
+It builds the assembly and changes both of its trees at random, checking the
+rules of each tree after every change. When every check passes it prints
 
-egui + OpenGL workspace: a pure library crate holds the structures,
-algorithms, and unit tests; the GUI crate draws them with step-forward
-and step-back playback and ten switchable color themes. Builds on
-Windows, Linux, and macOS.
+    180000 random inserts and deletes, and both trees kept their rules after every one
 
-## Quick start
+## The three versions
 
-    # assembly
-    cd dsav-assembly && make && ./dsav
+|            | Assembly | C++ and Rust |
+|------------|----------|--------------|
+| Structures | array, stack, queue, linked list, binary search tree, red-black tree, heap, hash table, graph | the first six |
+| Sorting    | bubble, selection, insertion, merge, quick, heap, shell, counting | the first five |
+| Searching  | linear, binary, jump, interpolation | linear, binary |
+| Recursion  | towers of Hanoi with its call stack | |
 
-    # c++
+### Assembly, in `dsav-assembly/`
+
+    cd dsav-assembly && make run
+
+It draws with ANSI escape codes on an 80x24 screen. Each algorithm's screen has
+a card with its cost in the best, average and worst case, and in memory.
+
+### C++, in `dsav-cpp/`
+
+![The C++ version's red-black tree with the last repair explained in words](docs/cpp.png)
+
+    sudo apt install cmake g++ libglfw3-dev libglm-dev
     cd dsav-cpp && mkdir build && cd build
     cmake .. -DCMAKE_BUILD_TYPE=Release && cmake --build .
     ./pure-cpp/dsav-pure
 
-    # rust
+It opens on a sort that is already running. You can pause it, take one step,
+change the speed, and drag or zoom the picture. The red-black tree gives the
+reason for every repair as it happens. The first `cmake` downloads Dear ImGui.
+
+### Rust, in `dsav-rust/`
+
+![The Rust version's red-black tree](docs/rust.png)
+
     cd dsav-rust && cargo run --release --bin dsav-gui
 
-Each version's README carries its requirements, full build notes, and
-controls.
+This one can step back as well as forward, and has ten colour themes.
 
-## Layout
+## What it doesn't do yet
 
-    dsav-assembly/     ARMv8 assembly, m4 + gcc, terminal ANSI animation
-    dsav-cpp/          C++17, GLFW + GLM + vendored GLAD + fetched ImGui
-    dsav-rust/         cargo workspace: dsav-core (library), dsav-gui (binary)
+Heaps, hash tables and graphs are only in the assembly version. The C++ version
+can't step back. On an ARM64 machine the C++ build also makes
+`dsav-asm-linked`, which draws the assembly version's own stack in a window,
+and the stack is the only structure it has.
 
-The three versions share the same teaching goal and the same core feature
-set; each leans into its platform (the terminal's escape codes, ImGui's
-camera, egui's themes), so the details differ deliberately.
+Each folder's README has the requirements, the controls and the layout of the
+code.
 
-MIT licensed.
+MIT licensed, by Abdalla Eldoumani.
