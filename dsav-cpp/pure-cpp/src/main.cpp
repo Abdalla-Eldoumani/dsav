@@ -16,6 +16,7 @@
 
 // Dear ImGui
 #include <imgui.h>
+#include <imgui_internal.h>  // DockBuilder
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
@@ -40,8 +41,8 @@
 
 // ===== Application Configuration =====
 
-constexpr int WINDOW_WIDTH = 1920;
-constexpr int WINDOW_HEIGHT = 1080;
+constexpr int WINDOW_WIDTH = 1280;
+constexpr int WINDOW_HEIGHT = 800;
 constexpr const char* WINDOW_TITLE = "DSAV - Data Structures & Algorithms Visualizer";
 constexpr const char* GLSL_VERSION = "#version 330 core";
 
@@ -60,6 +61,24 @@ struct ApplicationState {
     // Current visualizer
     std::unique_ptr<dsav::IVisualizer> currentVisualizer;
 };
+
+// ===== Layout =====
+
+// Sidebar, drawing and controls side by side. This is only the first layout:
+// ImGui saves what the user makes of it in imgui.ini
+static void dockPanels(ImGuiID dockspace, const ImVec2& size) {
+    if (ImGui::DockBuilderGetNode(dockspace)) return;
+
+    ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(dockspace, size);
+    ImGuiID middle = dockspace;
+    ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.16f, nullptr, &middle);
+    ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.31f, nullptr, &middle);
+    ImGui::DockBuilderDockWindow("Views", left);
+    ImGui::DockBuilderDockWindow("Visualization", middle);
+    ImGui::DockBuilderDockWindow("###Controls", right);
+    ImGui::DockBuilderFinish(dockspace);
+}
 
 // ===== Views =====
 
@@ -193,8 +212,10 @@ int main(int argc, char** argv) {
 
     ApplicationState appState;
 
-    // Initialize with Stack visualizer
-    appState.currentVisualizer = std::make_unique<dsav::StackVisualizer>(16);
+    // Open on a sort that is already running
+    auto sorting = std::make_unique<dsav::SortingVisualizer>();
+    sorting->play();
+    appState.currentVisualizer = std::move(sorting);
 
     // ===== 5. Main Loop =====
 
@@ -248,6 +269,7 @@ int main(int argc, char** argv) {
 
         // Create dockspace
         ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
+        dockPanels(dockspace_id, viewport->Size);
         ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
         // ===== Menu Bar =====
@@ -278,11 +300,7 @@ int main(int argc, char** argv) {
         // ===== Sidebar =====
 
         if (appState.showSidebar) {
-            ImGui::Begin("Control Panel", &appState.showSidebar);
-
-            ImGui::TextColored(dsav::colors::toImGui(dsav::colors::mocha::blue), "DSAV");
-            ImGui::Text("Data Structures & Algorithms");
-            ImGui::Separator();
+            ImGui::Begin("Views", &appState.showSidebar);
 
             ImGui::TextDisabled("Data structures");
             for (const auto& view : structures) offerView(appState, view);
