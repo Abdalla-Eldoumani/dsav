@@ -77,9 +77,9 @@ void applyImGuiTheme() {
     // Tabs
     colors[ImGuiCol_Tab]                = toImGui(mocha::surface0);
     colors[ImGuiCol_TabHovered]         = toImGui(mocha::surface2);
-    colors[ImGuiCol_TabActive]          = toImGui(mocha::surface1);
-    colors[ImGuiCol_TabUnfocused]       = toImGui(mocha::surface0);
-    colors[ImGuiCol_TabUnfocusedActive] = toImGui(mocha::surface1);
+    colors[ImGuiCol_TabSelected]        = toImGui(mocha::surface1);
+    colors[ImGuiCol_TabDimmed]          = toImGui(mocha::surface0);
+    colors[ImGuiCol_TabDimmedSelected]  = toImGui(mocha::surface1);
 
     // Docking
     colors[ImGuiCol_DockingPreview]     = toImGui(withAlpha(mocha::blue, 0.7f));
@@ -101,7 +101,7 @@ void applyImGuiTheme() {
     colors[ImGuiCol_DragDropTarget]     = toImGui(mocha::yellow);
 
     // Navigation
-    colors[ImGuiCol_NavHighlight]       = toImGui(mocha::blue);
+    colors[ImGuiCol_NavCursor]          = toImGui(mocha::blue);
     colors[ImGuiCol_NavWindowingHighlight] = toImGui(mocha::blue);
     colors[ImGuiCol_NavWindowingDimBg]  = toImGui(withAlpha(mocha::overlay0, 0.7f));
 
