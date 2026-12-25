@@ -56,7 +56,6 @@ static void glfwKeyCallback(GLFWwindow* window, int key, int scancode, int actio
 struct ApplicationState {
     bool showDemoWindow = false;
     bool showSidebar = true;
-    bool showLogPanel = true;
     bool showVisualization = true;
 
     // Current visualizer
@@ -232,7 +231,6 @@ int main(int argc, char** argv) {
             if (ImGui::BeginMenu("View")) {
                 ImGui::MenuItem("Sidebar", nullptr, &appState.showSidebar);
                 ImGui::MenuItem("Visualization", nullptr, &appState.showVisualization);
-                ImGui::MenuItem("Log Panel", nullptr, &appState.showLogPanel);
                 ImGui::Separator();
                 ImGui::MenuItem("ImGui Demo", nullptr, &appState.showDemoWindow);
                 ImGui::EndMenu();
@@ -414,26 +412,6 @@ int main(int argc, char** argv) {
         // Let the visualizer render its own control panel
         if (appState.currentVisualizer) {
             appState.currentVisualizer->renderControls();
-        }
-
-        // ===== Log Panel =====
-
-        if (appState.showLogPanel) {
-            ImGui::Begin("Log", &appState.showLogPanel);
-
-            ImGui::TextColored(dsav::colors::toImGui(dsav::colors::mocha::green), "[INFO]");
-            ImGui::SameLine();
-            ImGui::Text("Application started successfully");
-
-            ImGui::TextColored(dsav::colors::toImGui(dsav::colors::mocha::blue), "[INFO]");
-            ImGui::SameLine();
-            ImGui::Text("Ready for visualization");
-
-            ImGui::TextColored(dsav::colors::toImGui(dsav::colors::mocha::yellow), "[WARN]");
-            ImGui::SameLine();
-            ImGui::Text("This is a demo warning message");
-
-            ImGui::End();
         }
 
         // ===== ImGui Demo Window (for development) =====
