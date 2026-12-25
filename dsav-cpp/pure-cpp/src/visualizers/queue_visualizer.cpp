@@ -6,16 +6,15 @@
 #include "visualizers/queue_visualizer.hpp"
 #include "ui_components.hpp"
 #include <sstream>
-#include <iomanip>
 #include <random>
-#include <ctime>
 
 namespace dsav {
 
-QueueVisualizer::QueueVisualizer(size_t maxSize)
-    : m_statusText("Queue is empty") {
+static constexpr float LABEL_SPACE = 50.0f;     // room above and below the slots for their labels
+
+QueueVisualizer::QueueVisualizer(size_t maxSize) {
     (void)maxSize;  // Unused for now, queue has fixed size
-    syncVisuals();
+    reset();
 }
 
 void QueueVisualizer::update(float deltaTime) {
@@ -23,237 +22,36 @@ void QueueVisualizer::update(float deltaTime) {
 }
 
 void QueueVisualizer::renderVisualization() {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    const glm::vec2 box(ELEMENT_WIDTH, ELEMENT_HEIGHT);
+    m_canvas.begin(calculatePosition(0) - glm::vec2(0.0f, LABEL_SPACE),
+                   calculatePosition(m_queue.capacity() - 1) + box + glm::vec2(0.0f, LABEL_SPACE));
 
-    // Draw background
-    drawList->AddRectFilled(
-        canvasPos,
-        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::mantle))
-    );
-
-    // Calculate scaled dimensions with zoom
-    float scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    float scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    float scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    // Calculate total width with zoom applied
-    float totalQueueWidth = m_queue.capacity() * scaledElementWidth +
-                            (m_queue.capacity() - 1) * scaledSpacing;
-
-    // Calculate horizontal offset for centering
-    float horizontalOffset = (canvasSize.x - totalQueueWidth) / 2.0f;
-    if (horizontalOffset < 20.0f) {
-        horizontalOffset = 20.0f;
-    }
-
-    // Apply camera offset
-    horizontalOffset += m_cameraOffsetX;
-
-    // Calculate interaction hitbox (smaller, only where elements are)
-    float hitboxPadding = 40.0f;
-    ImVec2 hitboxPos = ImVec2(
-        canvasPos.x + std::max(20.0f, horizontalOffset - hitboxPadding),
-        canvasPos.y + START_Y * m_zoomLevel - hitboxPadding
-    );
-    ImVec2 hitboxSize = ImVec2(
-        std::min(canvasSize.x - 40.0f, totalQueueWidth + hitboxPadding * 2),
-        scaledElementHeight + 100.0f + hitboxPadding * 2 // Include space for labels
-    );
-
-    // Make sure hitbox stays within canvas
-    if (hitboxPos.x < canvasPos.x + 20.0f) {
-        hitboxSize.x -= (canvasPos.x + 20.0f - hitboxPos.x);
-        hitboxPos.x = canvasPos.x + 20.0f;
-    }
-    if (hitboxPos.x + hitboxSize.x > canvasPos.x + canvasSize.x - 20.0f) {
-        hitboxSize.x = canvasPos.x + canvasSize.x - 20.0f - hitboxPos.x;
-    }
-
-    // Set cursor position for the hitbox
-    ImGui::SetCursorScreenPos(hitboxPos);
-    ImGui::InvisibleButton("queue_canvas", hitboxSize);
-    bool isHovered = ImGui::IsItemHovered();
-    bool isActive = ImGui::IsItemActive();
-
-    // Handle mouse drag for panning
-    if (isActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-        if (!m_isDragging) {
-            m_isDragging = true;
-            m_lastMousePos = ImGui::GetMousePos();
-        } else {
-            ImVec2 currentMousePos = ImGui::GetMousePos();
-            float deltaX = currentMousePos.x - m_lastMousePos.x;
-            m_cameraOffsetX += deltaX;
-            m_lastMousePos = currentMousePos;
-        }
-    } else {
-        m_isDragging = false;
-    }
-
-    // Handle mouse wheel
-    if (isHovered) {
-        float wheel = ImGui::GetIO().MouseWheel;
-        if (wheel != 0.0f) {
-            // Check if Ctrl is held for zoom
-            if (ImGui::GetIO().KeyCtrl) {
-                // Zoom in/out
-                float oldZoom = m_zoomLevel;
-                float zoomDelta = wheel * 0.1f;
-                m_zoomLevel += zoomDelta;
-
-                // Clamp zoom level
-                if (m_zoomLevel < 0.3f) m_zoomLevel = 0.3f;
-                if (m_zoomLevel > 3.0f) m_zoomLevel = 3.0f;
-
-                // Adjust camera offset to zoom toward mouse position
-                ImVec2 mousePos = ImGui::GetMousePos();
-                float mouseRelativeX = mousePos.x - canvasPos.x - horizontalOffset;
-                float zoomRatio = m_zoomLevel / oldZoom;
-
-                // Adjust offset so zoom focuses on mouse position
-                m_cameraOffsetX = m_cameraOffsetX * zoomRatio + mouseRelativeX * (1.0f - zoomRatio);
-            } else {
-                // Regular horizontal scrolling
-                m_cameraOffsetX += wheel * 50.0f;
-            }
-        }
-    }
-
-    // Recalculate with potentially updated zoom
-    scaledElementWidth = ELEMENT_WIDTH * m_zoomLevel;
-    scaledElementHeight = ELEMENT_HEIGHT * m_zoomLevel;
-    scaledSpacing = ELEMENT_SPACING * m_zoomLevel;
-
-    totalQueueWidth = m_queue.capacity() * scaledElementWidth +
-                      (m_queue.capacity() - 1) * scaledSpacing;
-
-    horizontalOffset = (canvasSize.x - totalQueueWidth) / 2.0f;
-    if (horizontalOffset < 20.0f) {
-        horizontalOffset = 20.0f;
-    }
-    horizontalOffset += m_cameraOffsetX;
-
-    // Clamp camera offset to prevent scrolling too far
-    float maxOffset = 0.0f;
-    float minOffset = canvasSize.x - totalQueueWidth - 40.0f;
-    if (minOffset > maxOffset) minOffset = maxOffset;
-
-    if (m_cameraOffsetX > (maxOffset - ((canvasSize.x - totalQueueWidth) / 2.0f) + 20.0f)) {
-        m_cameraOffsetX = maxOffset - ((canvasSize.x - totalQueueWidth) / 2.0f) + 20.0f;
-        horizontalOffset = maxOffset + 20.0f;
-    }
-    if (horizontalOffset < minOffset) {
-        m_cameraOffsetX = minOffset - ((canvasSize.x - totalQueueWidth) / 2.0f);
-        horizontalOffset = minOffset;
-    }
-
-    // Draw capacity indicator (ghost boxes showing circular buffer) with zoom
+    // Every slot of the buffer, then the ones in use
     for (size_t i = 0; i < m_queue.capacity(); ++i) {
-        glm::vec2 pos = calculatePosition(i);
-        float scaledX = pos.x * m_zoomLevel;
-        float scaledY = START_Y * m_zoomLevel;
-
-        VisualElement ghost;
-        ghost.position = glm::vec2(canvasPos.x + horizontalOffset + scaledX, canvasPos.y + scaledY);
-        ghost.size = glm::vec2(scaledElementWidth, scaledElementHeight);
-        ghost.color = colors::withAlpha(colors::mocha::surface1, 0.3f);
-        ghost.borderColor = colors::withAlpha(colors::mocha::overlay0, 0.5f);
-        ghost.borderWidth = 1.0f;
-
-        // Draw array index below ghost box
-        std::string indexLabel = std::to_string(i);
-        ImVec2 indexSize = ImGui::CalcTextSize(indexLabel.c_str());
-        ImVec2 indexPos = ImVec2(
-            ghost.position.x + (scaledElementWidth - indexSize.x) / 2.0f,
-            ghost.position.y + scaledElementHeight + 5.0f
-        );
-        drawList->AddText(
-            indexPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-            indexLabel.c_str()
-        );
-
-        renderElement(drawList, ghost);
+        VisualElement slot = emptySlot(calculatePosition(i), box);
+        slot.sublabel = std::to_string(i);
+        m_canvas.draw(slot);
+    }
+    for (const auto& elem : m_elements) {
+        m_canvas.draw(elem);
     }
 
-    // Draw actual queue elements with zoom
-    for (auto& elem : m_elements) {
-        VisualElement renderElem = elem;
-        float scaledX = elem.position.x * m_zoomLevel;
-        float scaledY = START_Y * m_zoomLevel;
-
-        renderElem.position = glm::vec2(canvasPos.x + horizontalOffset + scaledX, canvasPos.y + scaledY);
-        renderElem.size = glm::vec2(scaledElementWidth, scaledElementHeight);
-        renderElement(drawList, renderElem);
-    }
-
-    // Draw "FRONT" indicator
+    const glm::vec2 middle(ELEMENT_WIDTH / 2.0f, ELEMENT_HEIGHT / 2.0f);
     if (!m_queue.isEmpty()) {
-        glm::vec2 frontPos = calculatePosition(m_queue.frontIndex());
-        float scaledX = frontPos.x * m_zoomLevel;
-        float scaledY = START_Y * m_zoomLevel;
-        ImVec2 frontArrowPos = ImVec2(
-            canvasPos.x + horizontalOffset + scaledX + scaledElementWidth / 2.0f - 30.0f,
-            canvasPos.y + scaledY - 25.0f
-        );
-        drawList->AddText(
-            frontArrowPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::green)),
-            "FRONT ↓"
-        );
+        m_canvas.write(calculatePosition(m_queue.frontIndex()) + middle - glm::vec2(0.0f, 55.0f),
+                       "front", colors::mocha::green);
     }
-
-    // Draw "REAR" indicator (where next element will be added)
     if (!m_queue.isFull()) {
-        glm::vec2 rearPos = calculatePosition(m_queue.rearIndex());
-        float scaledX = rearPos.x * m_zoomLevel;
-        float scaledY = START_Y * m_zoomLevel;
-        ImVec2 rearArrowPos = ImVec2(
-            canvasPos.x + horizontalOffset + scaledX + scaledElementWidth / 2.0f - 25.0f,
-            canvasPos.y + scaledY + scaledElementHeight + 35.0f
-        );
-        drawList->AddText(
-            rearArrowPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::blue)),
-            "REAR ↑"
-        );
+        m_canvas.write(calculatePosition(m_queue.rearIndex()) + middle + glm::vec2(0.0f, 95.0f),
+                       "rear", colors::mocha::blue);
     }
 
-    // Draw circular buffer indicator
-    ImVec2 circularTextPos = ImVec2(
-        canvasPos.x + 20.0f,
-        canvasPos.y + canvasSize.y - 30.0f
-    );
-    drawList->AddText(
-        circularTextPos,
-        ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay1)),
-        "Circular Buffer: Elements wrap around when reaching the end"
-    );
-
-    // Show interaction hints
-    if (!m_queue.isEmpty()) {
-        std::string hintText = "Drag to pan | Scroll to move | Ctrl+Scroll to zoom";
-        if (m_zoomLevel != 1.0f) {
-            hintText += " (Zoom: " + std::to_string(static_cast<int>(m_zoomLevel * 100)) + "%)";
-        }
-        ImVec2 hintSize = ImGui::CalcTextSize(hintText.c_str());
-        ImVec2 hintPos = ImVec2(
-            canvasPos.x + canvasSize.x - hintSize.x - 10.0f,
-            canvasPos.y + 10.0f
-        );
-        drawList->AddText(
-            hintPos,
-            ImGui::ColorConvertFloat4ToU32(colors::toImGui(colors::mocha::overlay0)),
-            hintText.c_str()
-        );
-    }
+    m_canvas.caption("A ring: after the last slot comes the first one again");
+    m_canvas.help();
 }
 
 void QueueVisualizer::renderControls() {
-    ImGui::Begin("Queue Controls");
+    ImGui::Begin("Queue###Controls");
 
     // Status
     ui::StatusText(m_statusText.c_str(), "info");
@@ -368,7 +166,7 @@ void QueueVisualizer::enqueueValue(int value) {
     newElem.position = glm::vec2(targetPos.x + ELEMENT_WIDTH + 100.0f, targetPos.y);  // Start off-screen right
     newElem.size = glm::vec2(ELEMENT_WIDTH, ELEMENT_HEIGHT);
     newElem.color = colors::semantic::elementBase;
-    newElem.borderColor = colors::semantic::active;
+    newElem.borderColor = m_elements.empty() ? colors::semantic::active : colors::semantic::elementBorder;
     newElem.label = std::to_string(value);
     newElem.sublabel = "";
 
@@ -426,8 +224,9 @@ void QueueVisualizer::dequeueValue() {
     slideOut.easingFn = easing::easeIn;
     slideOut.onComplete = [this, value]() {
         // Remove visual element
+        m_elements.erase(m_elements.begin());
         if (!m_elements.empty()) {
-            m_elements.erase(m_elements.begin());
+            m_elements.front().borderColor = colors::semantic::active;
         }
 
         std::ostringstream oss;
@@ -495,7 +294,8 @@ void QueueVisualizer::initializeRandom(size_t count) {
         auto& elem = m_elements[i];
 
         // Flash to show appearance
-        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.15f);
+        elem.color = colors::semantic::highlight;
+        Animation fadeIn = createColorAnimation(elem.color, colors::semantic::elementBase, 0.1f);
         if (i == m_elements.size() - 1) {
             fadeIn.onComplete = [this, count]() {
                 std::ostringstream oss;
@@ -506,9 +306,7 @@ void QueueVisualizer::initializeRandom(size_t count) {
         m_animator.enqueue(fadeIn);
     }
 
-    // Reset camera position and zoom
-    m_cameraOffsetX = 0.0f;
-    m_zoomLevel = 1.0f;
+    m_canvas.resetView();
 }
 
 void QueueVisualizer::play() {
@@ -524,10 +322,14 @@ void QueueVisualizer::step() {
 }
 
 void QueueVisualizer::reset() {
-    m_queue.clear();
-    m_elements.clear();
     m_animator.clear();
-    m_statusText = "Queue reset";
+    m_queue.clear();
+    for (int value : {10, 20, 30}) {
+        m_queue.enqueue(value);
+    }
+    syncVisuals();
+    m_canvas.resetView();
+    m_statusText = "Three values to start with, 10 at the front";
 }
 
 void QueueVisualizer::setSpeed(float speed) {
@@ -569,10 +371,7 @@ void QueueVisualizer::syncVisuals() {
 }
 
 glm::vec2 QueueVisualizer::calculatePosition(size_t arrayIndex) const {
-    // Elements arranged horizontally in a line (circular buffer layout)
-    float x = arrayIndex * (ELEMENT_WIDTH + ELEMENT_SPACING);
-    float y = START_Y;
-    return glm::vec2(x, y);
+    return glm::vec2(arrayIndex * (ELEMENT_WIDTH + ELEMENT_SPACING), 0.0f);
 }
 
 } // namespace dsav
