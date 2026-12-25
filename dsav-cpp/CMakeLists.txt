@@ -108,7 +108,7 @@ add_subdirectory(tests)
 # Build if: (1) ARM64 architecture, OR (2) User forces with -DBUILD_ASM_LINKED=ON
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64" OR BUILD_ASM_LINKED)
     if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
-        message(WARNING "Building asm-linked on non-ARM system - requires ARM cross-compiler (gcarm)")
+        message(WARNING "Building asm-linked on non-ARM system - needs an ARM64 cross-compiler and ARM64 builds of GLFW and OpenGL")
     endif()
     add_subdirectory(asm-linked)
 else()
