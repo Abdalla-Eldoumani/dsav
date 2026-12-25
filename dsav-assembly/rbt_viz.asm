@@ -2828,8 +2828,8 @@ rb_inorder_int_done:
     ldp     fp, lr, [sp], 16
     ret
 
-// rb_sample_interactive() - the eight values in order, so the rotations
-// that keep the tree short happen in view
+// rb_sample_interactive() - eight values inserted one at a time. 20 and 10
+// each find a red uncle, so both repairs recolour and nothing rotates
 rb_sample_interactive:
     stp     fp, lr, [sp, -16]!
     mov     fp, sp
