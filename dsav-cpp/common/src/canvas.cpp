@@ -46,8 +46,14 @@ void Canvas::begin(const glm::vec2& topLeft, const glm::vec2& bottomRight) {
 
     glm::vec2 drawing = glm::max(bottomRight - topLeft, glm::vec2(1.0f));
     glm::vec2 room = glm::max(m_size - 2.0f * MARGIN, glm::vec2(1.0f));
-    m_fit = std::min({1.0f, room.x / drawing.x, room.y / drawing.y});
-    m_centre = (topLeft + bottomRight) * 0.5f;
+    float fit = std::min({1.0f, room.x / drawing.x, room.y / drawing.y});
+    glm::vec2 centre = (topLeft + bottomRight) * 0.5f;
+
+    // Glide into a new size, so the drawing doesn't jump when a value joins it
+    float step = m_placed ? std::min(1.0f, io.DeltaTime * 8.0f) : 1.0f;
+    m_fit += (fit - m_fit) * step;
+    m_centre += (centre - m_centre) * step;
+    m_placed = true;
 }
 
 glm::vec2 Canvas::toScreen(const glm::vec2& point) const {
@@ -105,6 +111,7 @@ void Canvas::help() const {
 void Canvas::resetView() {
     m_pan = glm::vec2(0.0f);
     m_zoom = 1.0f;
+    m_placed = false;
 }
 
 } // namespace dsav
