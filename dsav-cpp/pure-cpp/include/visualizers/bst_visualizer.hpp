@@ -11,6 +11,8 @@
 #include "visualizer.hpp"
 #include "data_structures/binary_search_tree.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
+#include "visualizers/tree_view.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -75,6 +77,15 @@ public:
     void initializeRandom(size_t count);
 
 private:
+    /** The arrangement the tree has now */
+    TreeShape currentShape() const;
+
+    /** Light up the values in this order and list them in the status */
+    void visit(const std::string& name, const std::vector<int>& order);
+
+    /** Queue a status for when the animations before it are done */
+    void say(const std::string& status);
+
     /**
      * @brief Sync visual nodes with current tree state
      */
@@ -112,6 +123,8 @@ private:
     std::vector<VisualTreeNode> m_visualNodes;        ///< Visual representation of nodes
     std::map<int, glm::vec2> m_nodePositions;         ///< Position map for nodes
     AnimationController m_animator;                   ///< Animation controller
+    Canvas m_canvas;                                  ///< Where the drawing sits in the window
+    TreeView m_view{m_animator};                      ///< The nodes and edges on screen
 
     // UI state
     std::string m_statusText;                         ///< Current status message
