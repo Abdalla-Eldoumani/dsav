@@ -122,18 +122,6 @@ void AsmStackVisualizer::renderControls() {
 
     // Status text
     ImGui::TextWrapped("%s", m_statusText.c_str());
-
-    // Display last peeked value
-    if (m_lastPeekedValue != 0) {
-        ImGui::TextColored(colors::toImGui(colors::mocha::green),
-            "Last Peeked: %d", m_lastPeekedValue);
-    }
-
-    // Display last popped value
-    if (m_lastPoppedValue != 0) {
-        ImGui::TextColored(colors::toImGui(colors::mocha::yellow),
-            "Last Popped: %d", m_lastPoppedValue);
-    }
 }
 
 void AsmStackVisualizer::play() {
@@ -160,8 +148,6 @@ void AsmStackVisualizer::reset() {
     syncFromAssembly();
 
     m_statusText = "Stack cleared";
-    m_lastPoppedValue = 0;
-    m_lastPeekedValue = 0;
 }
 
 void AsmStackVisualizer::setSpeed(float speed) {
@@ -226,52 +212,26 @@ void AsmStackVisualizer::pushValue(int value) {
 }
 
 void AsmStackVisualizer::popValue() {
-    int value = 0;
-    int success = stack_pop(&value);
-
-    if (success) {
-        m_lastPoppedValue = value;
-
-        // Sync from assembly immediately
-        syncFromAssembly();
-
-        std::ostringstream oss;
-        oss << "Popped " << value;
-        m_statusText = oss.str();
-    } else {
+    if (stack_is_empty()) {
         m_statusText = "Stack Underflow! Cannot pop.";
+        return;
     }
+
+    int value = stack_pop();
+    syncFromAssembly();
+    m_statusText = "Popped " + std::to_string(value);
 }
 
 void AsmStackVisualizer::peekValue() {
-    int value = 0;
-    int success = stack_peek(&value);
-
-    if (success) {
-        m_lastPeekedValue = value;
-
-        // Flash the top element
-        if (!m_elements.empty()) {
-            auto& topElement = m_elements.back();
-
-            m_animator.enqueue(createColorAnimation(
-                topElement.color,
-                colors::mocha::blue,
-                0.15f
-            ));
-            m_animator.enqueue(createColorAnimation(
-                topElement.color,
-                colors::semantic::elementBase,
-                0.15f
-            ));
-        }
-
-        std::ostringstream oss;
-        oss << "Peeked: " << value;
-        m_statusText = oss.str();
-    } else {
+    if (stack_is_empty()) {
         m_statusText = "Stack is empty! Cannot peek.";
+        return;
     }
+
+    auto& topElement = m_elements.back();
+    m_animator.enqueue(createColorAnimation(topElement.color, colors::semantic::highlight, 0.3f));
+    m_animator.enqueue(createColorAnimation(topElement.color, colors::semantic::elementBase, 0.3f));
+    m_statusText = "Peeked: " + std::to_string(stack_peek());
 }
 
 void AsmStackVisualizer::syncFromAssembly() {
@@ -281,6 +241,7 @@ void AsmStackVisualizer::syncFromAssembly() {
     int capacity = stack_get_capacity();
 
     // Clear existing visual elements
+    m_animator.clear();     // its animations point into the elements
     m_elements.clear();
 
     // Create visual elements for each stack item
