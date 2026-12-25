@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "data_structures/linked_list.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -103,6 +104,7 @@ private:
     LinkedList<int> m_list;                    ///< Underlying linked list data structure
     std::vector<VisualNode> m_visualNodes;     ///< Visual representation of nodes
     AnimationController m_animator;            ///< Animation controller
+    Canvas m_canvas;                           ///< Where the drawing sits in the window
 
     // UI state
     std::string m_statusText;                  ///< Current status message
