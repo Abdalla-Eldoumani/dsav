@@ -11,6 +11,7 @@
 #include "visualizer.hpp"
 #include "data_structures/dynamic_array.hpp"
 #include "animation.hpp"
+#include "canvas.hpp"
 #include "renderer.hpp"
 #include "color_scheme.hpp"
 #include <vector>
@@ -76,6 +77,7 @@ private:
     DynamicArray<int> m_array;                 ///< Underlying array data structure
     std::vector<VisualElement> m_elements;     ///< Visual representation of array elements
     AnimationController m_animator;            ///< Animation controller
+    Canvas m_canvas;                           ///< Where the drawing sits in the window
 
     // UI state
     std::string m_statusText;                  ///< Current status message
