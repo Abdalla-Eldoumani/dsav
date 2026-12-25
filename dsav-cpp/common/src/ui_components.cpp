@@ -6,6 +6,7 @@
 #include "ui_components.hpp"
 #include "color_scheme.hpp"
 #include <imgui.h>
+#include <imgui_internal.h>  // DockBuilder
 #include <algorithm>
 #include <cstring>
 
@@ -149,6 +150,24 @@ void SeparatorText(const char* label) {
     ImGui::Separator();
     ImGui::TextColored(colors::toImGui(colors::semantic::textSecondary), "%s", label);
     ImGui::Separator();
+}
+
+void DockPanels(ImGuiID dockspace, const ImVec2& size, const char* left, float leftWidth, const char* middle,
+                const char* right, float rightWidth) {
+    if (ImGui::DockBuilderGetNode(dockspace)) return;
+
+    ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(dockspace, size);
+    ImGuiID rest = dockspace;
+    ImGui::DockBuilderDockWindow(left, ImGui::DockBuilderSplitNode(rest, ImGuiDir_Left, leftWidth / size.x,
+                                                                   nullptr, &rest));
+    if (right) {
+        ImGui::DockBuilderDockWindow(right, ImGui::DockBuilderSplitNode(rest, ImGuiDir_Right,
+                                                                        rightWidth / (size.x - leftWidth),
+                                                                        nullptr, &rest));
+    }
+    ImGui::DockBuilderDockWindow(middle, rest);
+    ImGui::DockBuilderFinish(dockspace);
 }
 
 } // namespace dsav::ui
